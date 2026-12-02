@@ -37,6 +37,9 @@ export default function CSidebar({ drawer, navigation,
             } catch (error) {
                 console.error(error);
                 setFetchError('Could not load the menu. Try again.');
+                if (caretaker) {
+                    ToastAndroid.show('Could not refresh the menu.', ToastAndroid.SHORT);
+                }
             }
         }
         x();
@@ -46,7 +49,7 @@ export default function CSidebar({ drawer, navigation,
             const response = await axios.post("http://192.168.43.1:3000/en/deletekey",{id:x});
             if(response.data === "done"){
                 setrefresh(!refresh)
-                onRefresh();
+                onRefresh?.();
             } else {
                 ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
             }

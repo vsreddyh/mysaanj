@@ -5,6 +5,7 @@ export default function Addkey({ setaddkey }) {
     const [key, setkey] = useState('');
     const [de,setde]=useState(false)
     async function addkey() {
+        setde(false);
         try {
             const response = await axios.post(
                 'http://192.168.43.1:3000/en/addkey',
@@ -36,7 +37,10 @@ export default function Addkey({ setaddkey }) {
                     className='border border-black pl-1 rounded-lg mx- mb-2'
                     value={key}
                     placeholder='Enter key'
-                    onChangeText={setkey}
+                    onChangeText={(text) => {
+                        setkey(text);
+                        setde(false);
+                    }}
                 />
                 <View className='flex-row'>
                     <TouchableOpacity
