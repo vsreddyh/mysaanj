@@ -34,7 +34,7 @@ export default function ReportCardD({ navigation, report }) {
                     <Text className='text-base'>Patient:- {data.patient}</Text>
                 </View>
                 <View className='flex-row w-[95%] h-fit justify-around mt-1 mb-1'>
-                    <Text className={'text-base '+severitycolour}>Severity:-{data.severity}</Text>
+                    <Text className={'text-base '+severitycolour}>Severity (exp.):-{data.severity}</Text>
                     <Text className='text-base'>Date:-{date}</Text>
                 </View>
                 <View className='flex-row w-[95%] h-fit justify-around mt-1 mb-2'>

@@ -43,7 +43,7 @@ export default function ReportCard({ navigation, reportid }) {
                 onPress={() => navigation.navigate('Report', { data: data })}
             >
                 <View className='flex-row justify-around mb-2'>
-                    <Text>Severity:-{data.severity}</Text>
+                    <Text>Severity (exp.):-{data.severity}</Text>
                     <Text>Date:-{date}</Text>
                 </View>
                 {data.doctor && (

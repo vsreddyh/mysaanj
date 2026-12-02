@@ -48,8 +48,11 @@ const getReports = async (req, res) => {
         const reports = await report
             .find({ oldAgeHomeId: { $in: homeIds }, doctorNotes: '' })
             .sort({ dateOfReport: -1 })
-            .select('patient severity dateOfReport oldAgeHomeName patientId');
-        res.json(reports);
+            .select('patient severity dateOfReport oldAgeHomeName patientId')
+            .lean();
+        res.json(
+            reports.map((entry) => ({ ...entry, disclaimer: AI_DISCLAIMER }))
+        );
     } catch (error) {
         logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve reports' });

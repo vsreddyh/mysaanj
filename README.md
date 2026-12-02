@@ -83,7 +83,9 @@ shares their home key: tap `+`, enter the key from the caretaker's sidebar
 1. Caretaker signs up (`Signup` screen) -> lands on `Caretaker`.
 2. `+` -> `CreatePatient` -> patient appears in the list.
 3. `NewReport` -> pick a lab PDF -> `Submit` -> report lands in
-   `unverifiedreports` (extraction + analysis run server-side).
+   `unverifiedreports` (extraction + analysis run server-side). A PDF the
+   model judges non-medical creates nothing (server returns `false`) —
+   pick a real lab report, or the PDF view has nothing to show.
 4. Doctor signs up, adds the home key (`+` -> key from the caretaker's
    sidebar), opens the report (`DReport`), writes a note, submits ->
    report moves to `verifiedreports`.
@@ -130,6 +132,11 @@ Required env vars (see `backend/.env.example`):
 The backend is stateful (express-session + Mongo session store, GridFS
 streaming, ~minute-long LLM calls, 20 MB bodies) and does not fit
 serverless functions — the old `vercel.json` was removed. Run it on a
-long-lived host (Render / Fly / a VM) with `npm start`, behind HTTPS, with
-`NODE_ENV=production`, `SESSION_KEY`, `MONGO_URL`, `GEMINI_API_KEY`,
-`CORS_ORIGIN`, and `COOKIE_SAMESITE` set (see `backend/.env.example`).
+long-lived host (Render / Fly / a VM) with `cd backend && npm start`,
+behind HTTPS, with `NODE_ENV=production`, `SESSION_KEY`, `MONGO_URL`,
+`GEMINI_API_KEY`, and `PORT` set (see `backend/.env.example`).
+`CORS_ORIGIN` is only needed for cross-site browser use (native apps
+ignore CORS); `COOKIE_SAMESITE` stays `lax` unless serving cross-site
+over HTTPS, where browsers require `None` + `Secure` (local plain `http`
+cross-site login will bounce to Home). `JSON_BODY_LIMIT` caps uploads
+(default 20 MB).

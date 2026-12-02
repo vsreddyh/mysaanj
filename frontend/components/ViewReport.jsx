@@ -85,7 +85,7 @@ export default function ViewReport({ navigation, route }) {
                         Severity (experimental AI estimate):- {data.severity}
                     </Text>
                 </View>
-                <Disclaimer />
+                <Disclaimer text={data.disclaimer} />
                 <TouchableOpacity className="h-20 flex justify-center items-center bg-zinc-300 w-[80%] rounded-2xl" onPress={()=>navigation.navigate('Pdf',{fileId:data.file})}>
                     <Text>Click here to view the Medical Report</Text>
                 </TouchableOpacity>
