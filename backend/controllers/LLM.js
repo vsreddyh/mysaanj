@@ -231,6 +231,11 @@ const uploadpdf = async (req, res) => {
                 uploadStream.end(buffer, (error) => {
                     if (error) {
                         console.error(`Error uploading ${name}:`, error);
+                        // Partial chunks may already be stored - remove them
+                        // instead of orphaning a headless upload.
+                        new GridFSBucket(db)
+                            .delete(fileId)
+                            .catch(() => {});
                         reject(error);
                     } else {
                         console.log(
@@ -310,8 +315,10 @@ const uploadpdf = async (req, res) => {
                     'Report analysis failed to produce valid output';
                 throw parseError;
             }
-            // Created only after the analysis succeeds, so a failed run
-            // leaves no report doc and no dangling patient reference.
+            // Persisted in one save: report doc and patient link are
+            // created together, so there is no half-written window. If the
+            // patient link fails below, the just-created report is rolled
+            // back; the caller additionally removes the GridFS file.
             const patientDetails = await patient.findOne({ _id: patientId });
             if (!patientDetails) {
                 const missing = new Error('Patient not found');
@@ -319,28 +326,37 @@ const uploadpdf = async (req, res) => {
                 missing.publicMessage = 'Patient not found';
                 throw missing;
             }
-            const created = await new report({}).save();
-            const listofreports = patientDetails.unverifiedreports || [];
-            listofreports.push(created._id);
-            patientDetails.unverifiedreports = listofreports;
-            await patientDetails.save();
-            const a = await report.findOne({ _id: created._id });
-            a.precautions = analysisjson['Precautions'];
-            a.summary = analysisjson['Short-Analysis'];
-            a.possibleDiseases = analysisjson['Possible-disease risks'];
-            a.severity = analysisjson['Severity'];
-            a.specialistReq = analysisjson['specialist'];
-            a.patient = name;
-            a.patientId = patientId;
-            a.oldAgeHomeId = home._id;
-            a.oldAgeHomeName = home.name;
-            a.file = fileId;
-            a.valuesFromReport = extractedValues;
             const reportDate =
                 jsonObject.date ?? jsonObject.Date ??
                 jsonObject['Date of report'];
-            a.dateOfReport = parseReportDate(reportDate);
-            await a.save();
+            let created;
+            try {
+                created = await new report({
+                    precautions: analysisjson['Precautions'],
+                    summary: analysisjson['Short-Analysis'],
+                    possibleDiseases: analysisjson['Possible-disease risks'],
+                    severity: analysisjson['Severity'],
+                    specialistReq: analysisjson['specialist'],
+                    patient: name,
+                    patientId,
+                    oldAgeHomeId: home._id,
+                    oldAgeHomeName: home.name,
+                    file: fileId,
+                    valuesFromReport: extractedValues,
+                    dateOfReport: parseReportDate(reportDate),
+                }).save();
+                const listofreports = patientDetails.unverifiedreports || [];
+                listofreports.push(created._id);
+                patientDetails.unverifiedreports = listofreports;
+                await patientDetails.save();
+            } catch (dbError) {
+                if (created?._id) {
+                    await report
+                        .deleteOne({ _id: created._id })
+                        .catch(() => {});
+                }
+                throw dbError;
+            }
             return true;
         }
         let analysis_response;
@@ -375,6 +391,8 @@ const uploadpdf = async (req, res) => {
 
 const pdfid = async (req, res) => {
     try {
+        // Fail on DB-down before any query so this surfaces as 503.
+        const db = getDb();
         if (!mongoose.Types.ObjectId.isValid(req.query.id)) {
             return res.status(404).send('Not found');
         }
@@ -391,7 +409,7 @@ const pdfid = async (req, res) => {
             return res.status(404).send('Not found');
         }
 
-        const gfs = new GridFSBucket(getDb(), { bucketName: 'fs' });
+        const gfs = new GridFSBucket(db, { bucketName: 'fs' });
 
         res.set('Content-Type', 'application/pdf');
 
@@ -404,7 +422,12 @@ const pdfid = async (req, res) => {
         readStream.pipe(res);
     } catch (err) {
         console.error(err);
-        if (!res.headersSent) return res.status(500).send('Internal server error');
+        if (!res.headersSent) {
+            if (err.statusCode) {
+                return res.status(err.statusCode).send(err.publicMessage || 'Request failed');
+            }
+            return res.status(500).send('Internal server error');
+        }
         res.end();
     }
 };
