@@ -3,7 +3,7 @@ import { useRef, useState, useEffect } from 'react';
 import Searchbar2 from '../components/Searchbar2';
 import CSidebar from '../components/Sidebar';
 import PatientForm from '../components/PatientForm';
-import axios from 'axios';
+import { api } from '../api/client';
 const { width, height } = Dimensions.get('window');
 
 export default function CreatePatient({ navigation }) {
@@ -22,8 +22,8 @@ export default function CreatePatient({ navigation }) {
     useEffect(() => {
         if (save && ok) {
             const savepatient = async () => {
-                const response = await axios.post(
-                    'http://192.168.43.1:3000/en/setPatient',
+                const response = await api.post(
+                    '/en/setPatient',
                     info
                 );
                 return response.data;

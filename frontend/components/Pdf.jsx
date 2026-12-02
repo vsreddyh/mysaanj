@@ -8,7 +8,7 @@ import {
     Image,
 } from 'react-native';
 import Pdf from 'react-native-pdf';
-import axios from 'axios';
+import { api } from '../api/client';
 import { encode as btoa } from 'base-64';
 import { BarIndicator } from 'react-native-indicators';
 export default function PDF({ navigation, route }) {
@@ -22,8 +22,8 @@ export default function PDF({ navigation, route }) {
                 return;
             }
             try {
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getpdf?id=${fileId}`,
+                const response = await api.get(
+                    `/en/getpdf?id=${fileId}`,
                     { responseType: 'arraybuffer' }
                 );
                 console.log(response.data);

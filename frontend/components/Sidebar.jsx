@@ -7,7 +7,7 @@ import {
     TouchableWithoutFeedback,
     ToastAndroid,
 } from 'react-native';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function CSidebar({ drawer, navigation,
     isFocused,
     refreshing,
@@ -20,16 +20,16 @@ export default function CSidebar({ drawer, navigation,
     useEffect(() => {
         async function x() {
             try {
-                const response1 = await axios.get(
-                    'http://192.168.43.1:3000/en/checksession'
+                const response1 = await api.get(
+                    '/en/checksession'
                 );
                 if (!response1.data?.oldageid) {
                     navigation.navigate('Home');
                     return;
                 }
                 setcdetails(response1.data);
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getoldagehomeinfo?id=${response1.data.oldageid}`
+                const response = await api.get(
+                    `/en/getoldagehomeinfo?id=${response1.data.oldageid}`
                 );
                 console.log(response.data);
                 setcaretaker(response.data);
@@ -46,7 +46,7 @@ export default function CSidebar({ drawer, navigation,
     }, [refresh,isFocused,refreshing]);
     async function deletekey(x){
         try {
-            const response = await axios.post("http://192.168.43.1:3000/en/deletekey",{id:x});
+            const response = await api.post("/en/deletekey",{id:x});
             if(response.data === "done"){
                 setrefresh(!refresh)
                 onRefresh?.();
@@ -60,8 +60,8 @@ export default function CSidebar({ drawer, navigation,
     }
     async function logout() {
         try {
-            const response = await axios.post(
-                'http://192.168.43.1:3000/en/deletesession'
+            const response = await api.post(
+                '/en/deletesession'
             );
             if (response.data === true) {
                 navigation.navigate('Home');

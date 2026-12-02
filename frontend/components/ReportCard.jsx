@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function ReportCard({ navigation, reportid }) {
     const [data, setdata] = useState(null);
     const [date, setdate] = useState(null);
@@ -8,8 +8,8 @@ export default function ReportCard({ navigation, reportid }) {
     useEffect(() => {
         async function f1(reportid) {
             try {
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getreport?id=${reportid}`
+                const response = await api.get(
+                    `/en/getreport?id=${reportid}`
                 );
                 setdata(response.data);
                 function formatDate(dat) {

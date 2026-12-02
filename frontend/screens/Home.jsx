@@ -10,15 +10,15 @@ import {
     Dimensions,
     ToastAndroid,
 } from 'react-native';
-import axios from 'axios';
+import { api } from '../api/client';
 const { width, height } = Dimensions.get('window');
 
 export default function Home({ navigation }) {
     const [count, setCount] = useState(null);
     async function Authenticate() {
         try {
-            await axios.post(
-                'http://192.168.43.1:3000/en/logincaretaker'
+            await api.post(
+                '/en/logincaretaker'
             );
             navigation.navigate('Caretaker');
         } catch (error) {
@@ -28,8 +28,8 @@ export default function Home({ navigation }) {
     }
     async function DAuthenticate() {
         try {
-            await axios.post(
-                'http://192.168.43.1:3000/en/logindoctor'
+            await api.post(
+                '/en/logindoctor'
             );
             navigation.navigate('Doctor');
         } catch (error) {
@@ -40,8 +40,8 @@ export default function Home({ navigation }) {
     useEffect(() => {
         const getCount = async () => {
             try {
-                const response = await axios.get(
-                    'http://192.168.43.1:3000/en/count'
+                const response = await api.get(
+                    '/en/count'
                 );
                 setCount(response.data);
             } catch (error) {

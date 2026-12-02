@@ -12,7 +12,7 @@ import PatientCard from '../components/PatientCard';
 import CSidebar from '../components/Sidebar';
 const { width, height } = Dimensions.get('window');
 import { useIsFocused } from '@react-navigation/native';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function Caretaker({ navigation, route }) {
     const [refreshing, setRefreshing] = useState(false);
 
@@ -29,8 +29,8 @@ export default function Caretaker({ navigation, route }) {
     useEffect(() => {
         async function getcurr() {
             try {
-                const response1 = await axios.get(
-                    'http://192.168.43.1:3000/en/getpatients'
+                const response1 = await api.get(
+                    '/en/getpatients'
                 );
                 setlist(response1.data);
                 setLoadError(null);

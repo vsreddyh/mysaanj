@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Animated, View, Dimensions } from 'react-native';
-import axios from 'axios';
+import { api } from '../api/client';
 const { width, height } = Dimensions.get('window');
 
 function DiagonalRender({ navigation }) {
@@ -13,8 +13,8 @@ function DiagonalRender({ navigation }) {
     useEffect(() => {
         async function find() {
             try {
-                const response = await axios.get(
-                    'http://192.168.43.1:3000/en/checksession'
+                const response = await api.get(
+                    '/en/checksession'
                 );
                 if (response.data && response.data.type !== 'Home') {
                     usrdata = response.data;

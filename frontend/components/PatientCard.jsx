@@ -1,6 +1,6 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function PatientCard({ patientinfo, navigation }) {
     const [totinfo, settotinfo] = useState(null);
     const [age, setage] = useState(null);
@@ -9,8 +9,8 @@ export default function PatientCard({ patientinfo, navigation }) {
     useEffect(() => {
         async function x() {
             try {
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getpatientcard?id=${patientinfo}`
+                const response = await api.get(
+                    `/en/getpatientcard?id=${patientinfo}`
                 );
                 settotinfo(response.data);
                 const f = new Date(response.data.DOB);

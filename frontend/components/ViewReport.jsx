@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, Image, ScrollView, TouchableOpacity } from 'react-native';
 import ReportCard from './ReportCard';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function ViewReport({ navigation, route }) {
     const { data } = route.params ?? {};
     const [patient, setpatient] = useState(null);
@@ -17,8 +17,8 @@ export default function ViewReport({ navigation, route }) {
                 return;
             }
             try {
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getpatient?id=${data.patientId}`
+                const response = await api.get(
+                    `/en/getpatient?id=${data.patientId}`
                 );
                 setpatient(response.data);
                 const D = new Date();

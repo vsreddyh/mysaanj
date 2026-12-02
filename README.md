@@ -40,9 +40,20 @@ cd backend && npm install
 cp .env.example .env        # fill in real values; .env is gitignored
 npm start
 
-# Frontend (point Home.jsx at your backend host first — default is a hardcoded LAN IP)
+# Frontend (point it at your backend host first — see Backend URL below)
 cd frontend && npm install && npx expo start
 ```
+
+### Backend URL
+
+The app talks to the backend through one central client
+(`frontend/api/client.js`, an axios instance). Its base URL comes from
+`expo.extra.apiBaseUrl` in `frontend/app.json` (default
+`http://localhost:3000`, which only works from an emulator on the same
+host). For a physical device on your LAN, set it to your machine's LAN IP,
+e.g. `"apiBaseUrl": "http://192.168.1.5:3000"`, then restart with
+`npx expo start -c`. No screen hardcodes a host anymore — if you find one,
+that is a bug.
 
 > Device testing after this upgrade: `expo export` / `expo-doctor` only
 > validate JS. Before running on a device, do a clean native rebuild and a
@@ -53,12 +64,10 @@ cd frontend && npm install && npx expo start
 
 Required env vars (see `backend/.env.example`):
 
-- `MONGO_URL` — MongoDB URI used by Mongoose.
-- `MONGO` — MongoDB URI used by GridFS/report storage.
-- `API_KEY_1`, `API_KEY_2` — Google Gemini API keys.
+- `MONGO_URL` — MongoDB URI used by Mongoose and GridFS/report storage.
+- `GEMINI_API_KEY` — Google Gemini API key.
 - `SESSION_KEY` — random secret for signing session cookies.
 - `DEMO_LOGIN` — set to `1` to enable the prototype caretaker/doctor logins
   locally. Leave unset in production so those endpoints return 503.
 
-`LLM.js` reads the Mongo URI from `MONGO` (not `MONGO_URL`) — set both until
-unified. `vercel.json` targets Vercel Node for the backend.
+`vercel.json` targets Vercel Node for the backend.
