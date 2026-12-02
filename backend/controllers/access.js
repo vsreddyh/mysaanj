@@ -17,7 +17,9 @@ async function accessibleHomeIds(session) {
 }
 
 async function accessibleHomeObjectIds(session) {
-    return accessibleHomeIds(session).map((id) => new mongoose.Types.ObjectId(id));
+    return (await accessibleHomeIds(session)).map(
+        (id) => new mongoose.Types.ObjectId(id)
+    );
 }
 
 function isAccessibleHome(ids, homeId) {

@@ -40,7 +40,7 @@ reportSchema = new mongoose.Schema({
     summary: String,
     specialistReq: String,
     possibleDiseases: Array,
-    doctorNotes: String, //prescribtion
+    doctorNotes: { type: String, default: '' }, //prescribtion
     periodicAnalysis: String,
 });
 

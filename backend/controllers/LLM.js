@@ -339,6 +339,7 @@ const uploadpdf = async (req, res) => {
                     file: fileId,
                     valuesFromReport: extractedValues,
                     dateOfReport: parseReportDate(reportDate),
+                    doctorNotes: '',
                 }).save();
                 const listofreports = patientDetails.unverifiedreports || [];
                 listofreports.push(created._id);
@@ -426,4 +427,4 @@ const pdfid = async (req, res) => {
     }
 };
 
-module.exports = { uploadpdf,pdfid };
+module.exports = { uploadpdf, pdfid, extractJson, parseReportDate };
