@@ -52,7 +52,8 @@ const checksession = (req, res) => {
             res.json(null);
         }
     } catch (e) {
-        res.error(e);
+        console.error(e);
+        res.status(500).json({ error: 'Failed to check session' });
     }
 };
 const deletesession = (req, res) => {

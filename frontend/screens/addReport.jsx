@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { WaveIndicator } from 'react-native-indicators';
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 export default function NewReport({ navigation, route }) {

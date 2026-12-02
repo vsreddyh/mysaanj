@@ -4,7 +4,7 @@ const fs = require('fs');
 const { report, patient } = require('../Schema.js');
 const { findAccessiblePatient, accessibleHomeIds } = require('./access');
 const { MongoClient, ObjectId, GridFSBucket } = require('mongodb');
-const Pdf = require('pdf-parse');
+const { PDFParse } = require('pdf-parse');
 const multer = require('multer');
 const app = express();
 const axios = require('axios');
@@ -71,9 +71,10 @@ const uploadpdf = async (req, res) => {
             const fileId = uploadStream.id;
             let parsed;
 
-            await Pdf(buffer).then(function (data) {
-                parsed = data.text;
-            });
+            const pdfParser = new PDFParse({ data: buffer });
+            const pdfResult = await pdfParser.getText();
+            parsed = pdfResult.text;
+            await pdfParser.destroy();
             async function function1(parsed) {
                 const apiKey = process.env.API_KEY_2;
                 const genAI = new GoogleGenerativeAI(apiKey);
