@@ -49,11 +49,12 @@ cd frontend && npm install && npx expo start
 The app talks to the backend through one central client
 (`frontend/api/client.js`, an axios instance). Its base URL comes from
 `expo.extra.apiBaseUrl` in `frontend/app.json` (default
-`http://localhost:3000`, which only works from an emulator on the same
-host). For a physical device on your LAN, set it to your machine's LAN IP,
-e.g. `"apiBaseUrl": "http://192.168.1.5:3000"`, then restart with
-`npx expo start -c`. No screen hardcodes a host anymore — if you find one,
-that is a bug.
+`http://localhost:3000`, which reaches a same-host backend only from the
+iOS simulator or web). For an Android emulator use `http://10.0.2.2:3000`
+(host loopback) or your LAN IP; for a physical device on your LAN, set it
+to your machine's LAN IP, e.g. `"apiBaseUrl": "http://192.168.1.5:3000"`,
+then restart with `npx expo start -c`. No screen hardcodes a host anymore —
+if you find one, that is a bug.
 
 > Device testing after this upgrade: `expo export` / `expo-doctor` only
 > validate JS. Before running on a device, do a clean native rebuild and a
