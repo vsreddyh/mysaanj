@@ -10,8 +10,10 @@ import {
 import Pdf from 'react-native-pdf';
 import { api } from '../api/client';
 import { encode as btoa } from 'base-64';
+import { useRequireSession } from '../api/useRequireSession';
 import { BarIndicator } from 'react-native-indicators';
 export default function PDF({ navigation, route }) {
+    const ready = useRequireSession(navigation);
     const { fileId } = route.params ?? {};
     const [pdf, setpdf] = useState(null);
     const [loadError, setLoadError] = useState(null);
@@ -45,6 +47,9 @@ export default function PDF({ navigation, route }) {
         }
         f1();
     }, [fileId]);
+    if (!ready) {
+        return null;
+    }
     const source = { uri: pdf, cache: true };
     console.log(fileId);
     return (

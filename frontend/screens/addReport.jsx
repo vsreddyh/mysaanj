@@ -12,7 +12,7 @@ import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 import { useEffect, useState } from 'react';
 export default function NewReport({ navigation, route }) {
-    useRequireSession(navigation, 'Caretaker');
+    const ready = useRequireSession(navigation, 'Caretaker');
     const { info } = route.params ?? {};
     const [id, setid] = useState(info?._id);
     const [name, setname] = useState(info?.name);
@@ -127,6 +127,9 @@ export default function NewReport({ navigation, route }) {
             );
         }
     };
+    if (!ready) {
+        return null;
+    }
     return (
         <View className='flex h-screen w-screen px-7 py-6'>
             <TouchableOpacity

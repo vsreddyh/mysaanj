@@ -19,14 +19,17 @@ Expo app ──► Express /en/* ──┬──► MongoDB (patients, reports, 
                               └──► Gemini 1.5-flash (parameter extraction + analysis)
 ```
 
-- 18 endpoints under `/en` (`backend/route.js`): report CRUD, `POST /upload`,
-  `POST /reviewreport`, sessions, `GET /getpdf`, `GET /count`.
+- 20 endpoints under `/en` (`backend/route.js`): auth (signup/login ×2),
+  report CRUD, `POST /upload`, `POST /reviewreport`, sessions,
+  `GET /getpdf`, public `GET /count`.
 - Two-stage LLM pipeline (`backend/controllers/LLM.js`): (1) `pdf-parse` →
   few-shot prompt → JSON health params; (2) patient context → analysis,
   precautions, severity, specialist. Reports land in `patient.unverifiedreports`;
   `reviewreport` moves them to verified on doctor sign-off.
-- 11-screen native-stack navigator (`frontend/App.js`): Splash, Home, Caretaker,
-  CreatePatient, Patient, NewReport, Doctor, Report, ReviewReport, PDF view.
+- 12-screen native-stack navigator (`frontend/App.js`): Splash, Home, Login,
+  Signup, Caretaker, CreatePatient, Patient, NewReport, Doctor, Report,
+  ReviewReport, PDF view. Protected screens redirect logged-out users to
+  Home via `useRequireSession`.
 
 ## Setup
 
@@ -47,7 +50,8 @@ cd frontend && npm install && npx expo start
 ### Backend URL
 
 The app talks to the backend through one central client
-(`frontend/api/client.js`, an axios instance). Its base URL comes from
+(`frontend/api/client.js`, an axios instance with `withCredentials`, so the
+session cookie is sent on web too). Its base URL comes from
 `expo.extra.apiBaseUrl` in `frontend/app.json` (default
 `http://localhost:3000`, which reaches a same-host backend only from the
 iOS simulator or web). For an Android emulator use `http://10.0.2.2:3000`
@@ -55,6 +59,17 @@ iOS simulator or web). For an Android emulator use `http://10.0.2.2:3000`
 to your machine's LAN IP, e.g. `"apiBaseUrl": "http://192.168.1.5:3000"`,
 then restart with `npx expo start -c`. No screen hardcodes a host anymore —
 if you find one, that is a bug.
+
+Browser cross-origin use additionally needs the backend's `CORS_ORIGIN`
+(allowlist) and matching `COOKIE_SAMESITE` (see `backend/.env.example`);
+native apps are unaffected by CORS. `GET /count` is the only public route;
+everything else under `/en` requires a session.
+
+### Doctor key flow
+
+A newly signed-up doctor sees an empty Doctor screen until a caretaker
+shares their home key: tap `+`, enter the key from the caretaker's sidebar
+(`Key:- ...`). Only then do `getreports` and reviews resolve.
 
 > Device testing after this upgrade: `expo export` / `expo-doctor` only
 > validate JS. Before running on a device, do a clean native rebuild and a

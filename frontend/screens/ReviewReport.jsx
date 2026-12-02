@@ -12,7 +12,7 @@ import ReportCard from '../components/ReportCard.jsx';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 export default function ReviewReport({ navigation, route }) {
-    useRequireSession(navigation, 'Doctor');
+    const ready = useRequireSession(navigation, 'Doctor');
     const { data } = route.params ?? {};
     const [patient, setpatient] = useState(true);
     const [DOB, setDOB] = useState(null);
@@ -81,6 +81,9 @@ export default function ReviewReport({ navigation, route }) {
                 </TouchableOpacity>
             </View>
         );
+    }
+    if (!ready) {
+        return null;
     }
     return (
         patient &&

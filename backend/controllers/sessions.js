@@ -61,6 +61,11 @@ const signupcaretaker = async (req, res) => {
             type: 'Caretaker',
         });
     } catch (e) {
+        if (e?.code === 11000) {
+            return res
+                .status(409)
+                .json({ error: 'Email already registered' });
+        }
         console.error(e);
         res.status(500).json({ error: 'Signup failed' });
     }
@@ -69,6 +74,8 @@ const signupcaretaker = async (req, res) => {
 const logincaretaker = async (req, res) => {
     try {
         const { email, password } = req.body || {};
+        // Deliberately 401 (not 400/404) on every credential failure so
+        // callers cannot tell unknown emails apart from wrong passwords.
         if (!isEmail(email) || typeof password !== 'string') {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
@@ -129,6 +136,11 @@ const signupdoctor = async (req, res) => {
         });
         res.status(201).json({ id: doc._id, name: doc.name, type: 'Doctor' });
     } catch (e) {
+        if (e?.code === 11000) {
+            return res
+                .status(409)
+                .json({ error: 'Email already registered' });
+        }
         console.error(e);
         res.status(500).json({ error: 'Signup failed' });
     }
@@ -137,6 +149,7 @@ const signupdoctor = async (req, res) => {
 const logindoctor = async (req, res) => {
     try {
         const { email, password } = req.body || {};
+        // Same anti-enumeration 401 as caretaker login (see above).
         if (!isEmail(email) || typeof password !== 'string') {
             return res.status(401).json({ error: 'Invalid credentials' });
         }

@@ -6,7 +6,7 @@ import PatientInfo from '../components/PatientInfo';
 import { useRequireSession } from '../api/useRequireSession';
 const { width, height } = Dimensions.get('window');
 export default function Patient({navigation,route}){
-    useRequireSession(navigation, 'Caretaker');
+    const ready = useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
     const {info} = route.params ?? {}
     if (!info) {
@@ -18,6 +18,9 @@ export default function Patient({navigation,route}){
                 </TouchableOpacity>
             </View>
         );
+    }
+    if (!ready) {
+        return null;
     }
     return(
         <DrawerLayoutAndroid

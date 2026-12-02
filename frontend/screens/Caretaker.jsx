@@ -15,7 +15,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 export default function Caretaker({ navigation, route }) {
-    useRequireSession(navigation, 'Caretaker');
+    const ready = useRequireSession(navigation, 'Caretaker');
     const [refreshing, setRefreshing] = useState(false);
 
     const onRefresh = useCallback(() => {
@@ -43,6 +43,9 @@ export default function Caretaker({ navigation, route }) {
         }
         getcurr();
     }, [isFocused, refreshing]);
+    if (!ready) {
+        return null;
+    }
     return (
         <DrawerLayoutAndroid
             ref={drawer}

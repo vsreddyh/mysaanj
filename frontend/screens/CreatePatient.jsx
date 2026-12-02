@@ -8,7 +8,7 @@ import { useRequireSession } from '../api/useRequireSession';
 const { width, height } = Dimensions.get('window');
 
 export default function CreatePatient({ navigation }) {
-    useRequireSession(navigation, 'Caretaker');
+    const ready = useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
     const [save, setsave] = useState(false);
     const [ok, setok] = useState(false);
@@ -55,6 +55,9 @@ export default function CreatePatient({ navigation }) {
                 });
         }
     }, [save, ok]);
+    if (!ready) {
+        return null;
+    }
     return (
         <DrawerLayoutAndroid
             ref={drawer}

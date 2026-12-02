@@ -162,12 +162,16 @@ const getDoctorInfo = async (req, res) => {
             if (String(id) !== String(req.session.oldageid)) {
                 return res.status(404).json({ error: 'Doctor not found' });
             }
-            DoctorDetails = await doctor.findOne({ _id: id });
+            DoctorDetails = await doctor
+                .findOne({ _id: id })
+                .select('-password');
         } else {
-            DoctorDetails = await doctor.findOne({
-                _id: id,
-                'caretaker.id': req.session.oldageid,
-            });
+            DoctorDetails = await doctor
+                .findOne({
+                    _id: id,
+                    'caretaker.id': req.session.oldageid,
+                })
+                .select('-password');
         }
 
         if (!DoctorDetails) {

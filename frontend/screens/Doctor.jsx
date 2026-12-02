@@ -16,7 +16,7 @@ import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 import Addkey from '../components/addkey';
 export default function Doctor({ navigation, route }) {
-    useRequireSession(navigation, 'Doctor');
+    const ready = useRequireSession(navigation, 'Doctor');
     const [refreshing, setRefreshing] = useState(false);
 
     const onRefresh = useCallback(() => {
@@ -45,6 +45,9 @@ export default function Doctor({ navigation, route }) {
         }
         getcurr();
     }, [isFocused, refreshing,setaddkey]);
+    if (!ready) {
+        return null;
+    }
     return (
         <DrawerLayoutAndroid
             ref={drawer}
