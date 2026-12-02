@@ -3,8 +3,10 @@ import { useRef, useState, useEffect } from 'react';
 import CSidebar from "../components/Sidebar"
 import Searchbar3 from '../components/Searchbar3';
 import PatientInfo from '../components/PatientInfo';
+import { useRequireSession } from '../api/useRequireSession';
 const { width, height } = Dimensions.get('window');
 export default function Patient({navigation,route}){
+    useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
     const {info} = route.params ?? {}
     if (!info) {

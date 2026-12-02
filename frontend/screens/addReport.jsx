@@ -9,8 +9,10 @@ import { WaveIndicator } from 'react-native-indicators';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 import { useEffect, useState } from 'react';
 export default function NewReport({ navigation, route }) {
+    useRequireSession(navigation, 'Caretaker');
     const { info } = route.params ?? {};
     const [id, setid] = useState(info?._id);
     const [name, setname] = useState(info?.name);

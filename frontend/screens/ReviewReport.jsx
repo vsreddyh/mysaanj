@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import ReportCard from '../components/ReportCard.jsx';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 export default function ReviewReport({ navigation, route }) {
+    useRequireSession(navigation, 'Doctor');
     const { data } = route.params ?? {};
     const [patient, setpatient] = useState(true);
     const [DOB, setDOB] = useState(null);

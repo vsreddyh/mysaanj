@@ -12,15 +12,19 @@ import NewReport from './screens/addReport';
 import Report from './screens/Report';
 import Doctor from './screens/Doctor';
 import ReviewReport from './screens/ReviewReport';
+import Login from './screens/Login';
+import Signup from './screens/Signup';
 import PDF from './components/Pdf';
 export default function App() {
     const Stack = createNativeStackNavigator();
     const linking = {
-        prefixes: ['localhost:8081'],
+        prefixes: ['mysaanj://', 'http://localhost:8081'],
         config: {
             screens: {
                 SplashScreen: '',
                 Home: '/home',
+                Login: '/login',
+                Signup: '/signup',
                 Caretaker: '/caretaker',
                 CreatePatient: '/createpatient',
                 Patient: '/patient',
@@ -59,6 +63,16 @@ export default function App() {
                 <Stack.Screen
                     name='Home'
                     component={Home}
+                    options={{ animation: 'none' }}
+                />
+                <Stack.Screen
+                    name='Login'
+                    component={Login}
+                    options={{ animation: 'none' }}
+                />
+                <Stack.Screen
+                    name='Signup'
+                    component={Signup}
                     options={{ animation: 'none' }}
                 />
                 <Stack.Screen

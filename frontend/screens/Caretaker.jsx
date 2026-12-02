@@ -13,7 +13,9 @@ import CSidebar from '../components/Sidebar';
 const { width, height } = Dimensions.get('window');
 import { useIsFocused } from '@react-navigation/native';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 export default function Caretaker({ navigation, route }) {
+    useRequireSession(navigation, 'Caretaker');
     const [refreshing, setRefreshing] = useState(false);
 
     const onRefresh = useCallback(() => {

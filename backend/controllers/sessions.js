@@ -1,45 +1,165 @@
-const mongoose = require("mongoose");
+const bcrypt = require('bcryptjs');
+const { oldAgeHome, doctor } = require('../Schema.js');
 
-// The fixed IDs below are demo fixtures for the prototype. They are safe to
-// use locally, but must never be reachable in production: that would let any
-// caller mint a caretaker/doctor session.
-const demoLoginEnabled = () =>
-    process.env.NODE_ENV !== 'production' || process.env.DEMO_LOGIN === '1';
+const SALT_ROUNDS = 10;
+const MIN_PASSWORD_LENGTH = 8;
 
-const withDemoLogin = (handler) => (req, res, next) => {
-    if (!demoLoginEnabled()) {
-        return res.status(503).json({
-            error:
-                'Demo login is disabled. Configure real authentication, or set DEMO_LOGIN=1 for a local prototype.',
+const isEmail = (value) =>
+    typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+// Rotate the session id on login/signup to avoid fixation.
+const startSession = (req, { id, name, type }) =>
+    new Promise((resolve, reject) => {
+        req.session.regenerate((error) => {
+            if (error) return reject(error);
+            req.session.oldageid = id;
+            req.session.name = name;
+            req.session.type = type;
+            resolve();
         });
-    }
-    // Rotate the session id on login to avoid fixation.
-    req.session.regenerate((error) => {
-        if (error) return next(error);
-        return handler(req, res, next);
     });
+
+const signupcaretaker = async (req, res) => {
+    try {
+        const { name, email, password, address, contact } = req.body || {};
+        if (
+            !name ||
+            !isEmail(email) ||
+            typeof password !== 'string' ||
+            password.length < MIN_PASSWORD_LENGTH
+        ) {
+            return res.status(400).json({
+                error: 'Name, valid email and password (min 8 chars) required',
+            });
+        }
+        const existing = await oldAgeHome.findOne({
+            email: email.toLowerCase(),
+        });
+        if (existing) {
+            return res
+                .status(409)
+                .json({ error: 'Email already registered' });
+        }
+        const hash = await bcrypt.hash(password, SALT_ROUNDS);
+        const home = await new oldAgeHome({
+            name,
+            email: email.toLowerCase(),
+            password: hash,
+            address,
+            contact,
+            doctors: [],
+            patients: [],
+        }).save();
+        await startSession(req, {
+            id: home._id,
+            name: home.name,
+            type: 'Caretaker',
+        });
+        res.status(201).json({
+            id: home._id,
+            name: home.name,
+            type: 'Caretaker',
+        });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Signup failed' });
+    }
 };
 
-const logincaretaker = (req, res) => {
-    req.session.oldageid = new mongoose.Types.ObjectId('6687cc90dfb46fdd2abb5006');
-    req.session.name = 'Keshav old age homes';
-    req.session.type = 'Caretaker';
-    res.json({
-        id: req.session.oldageid,
-        name: req.session.name,
-        type: req.session.type,
-    });
+const logincaretaker = async (req, res) => {
+    try {
+        const { email, password } = req.body || {};
+        if (!isEmail(email) || typeof password !== 'string') {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+        const home = await oldAgeHome.findOne({
+            email: email.toLowerCase(),
+        });
+        if (
+            !home ||
+            !home.password ||
+            !(await bcrypt.compare(password, home.password))
+        ) {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+        await startSession(req, {
+            id: home._id,
+            name: home.name,
+            type: 'Caretaker',
+        });
+        res.json({ id: home._id, name: home.name, type: 'Caretaker' });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Login failed' });
+    }
 };
-const logindoctor = (req, res) => {
-    req.session.oldageid = new mongoose.Types.ObjectId('66b60499a3cdb6e14042993c');
-    req.session.name = 'Keshav';
-    req.session.type = 'Doctor';
-    res.json({
-        id: req.session.oldageid,
-        name: req.session.name,
-        type: req.session.type,
-    });
+
+const signupdoctor = async (req, res) => {
+    try {
+        const { name, email, password } = req.body || {};
+        if (
+            !name ||
+            !isEmail(email) ||
+            typeof password !== 'string' ||
+            password.length < MIN_PASSWORD_LENGTH
+        ) {
+            return res.status(400).json({
+                error: 'Name, valid email and password (min 8 chars) required',
+            });
+        }
+        const existing = await doctor.findOne({
+            email: email.toLowerCase(),
+        });
+        if (existing) {
+            return res
+                .status(409)
+                .json({ error: 'Email already registered' });
+        }
+        const hash = await bcrypt.hash(password, SALT_ROUNDS);
+        const doc = await new doctor({
+            name,
+            email: email.toLowerCase(),
+            password: hash,
+            caretaker: [],
+        }).save();
+        await startSession(req, {
+            id: doc._id,
+            name: doc.name,
+            type: 'Doctor',
+        });
+        res.status(201).json({ id: doc._id, name: doc.name, type: 'Doctor' });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Signup failed' });
+    }
 };
+
+const logindoctor = async (req, res) => {
+    try {
+        const { email, password } = req.body || {};
+        if (!isEmail(email) || typeof password !== 'string') {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+        const doc = await doctor.findOne({ email: email.toLowerCase() });
+        if (
+            !doc ||
+            !doc.password ||
+            !(await bcrypt.compare(password, doc.password))
+        ) {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+        await startSession(req, {
+            id: doc._id,
+            name: doc.name,
+            type: 'Doctor',
+        });
+        res.json({ id: doc._id, name: doc.name, type: 'Doctor' });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Login failed' });
+    }
+};
+
 const checksession = (req, res) => {
     try {
         if (req.session.type) {
@@ -61,8 +181,10 @@ const deletesession = (req, res) => {
     res.json(true);
 };
 module.exports = {
-    logincaretaker: withDemoLogin(logincaretaker),
+    signupcaretaker,
+    signupdoctor,
+    logincaretaker,
     checksession,
     deletesession,
-    logindoctor: withDemoLogin(logindoctor)
+    logindoctor,
 };

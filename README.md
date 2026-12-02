@@ -5,11 +5,11 @@ caretakers create patients and upload lab-report PDFs; the backend extracts
 health parameters with Gemini and generates summary, precautions, severity
 (0–10), and specialist suggestions; doctors review and verify reports.
 
-> Status: working prototype, last touched Aug 2024. Demo logins use fixed
-> sessions in `backend/controllers/sessions.js`; they are disabled unless
-> `DEMO_LOGIN=1` (or `NODE_ENV` is not `production`), and every data route is
-> session-scoped to the caller's old-age home. There is still no real identity
-> provider — do not expose publicly without implementing one.
+> Status: working prototype. Authentication is email + bcrypt-hashed
+> password (caretaker and doctor signup/login under `/en`); every data
+> route is session-scoped to the caller's old-age home. There is still no
+> third-party identity provider — do not expose publicly without hardening
+> (rate limits, HTTPS, secret rotation).
 
 ## Architecture
 
@@ -68,7 +68,5 @@ Required env vars (see `backend/.env.example`):
 - `MONGO_URL` — MongoDB URI used by Mongoose and GridFS/report storage.
 - `GEMINI_API_KEY` — Google Gemini API key.
 - `SESSION_KEY` — random secret for signing session cookies.
-- `DEMO_LOGIN` — set to `1` to enable the prototype caretaker/doctor logins
-  locally. Leave unset in production so those endpoints return 503.
 
 `vercel.json` targets Vercel Node for the backend.

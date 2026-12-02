@@ -13,8 +13,10 @@ import Dsidebar from '../components/Dsidebar';
 const { width, height } = Dimensions.get('window');
 import { useIsFocused } from '@react-navigation/native';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 import Addkey from '../components/addkey';
 export default function Doctor({ navigation, route }) {
+    useRequireSession(navigation, 'Doctor');
     const [refreshing, setRefreshing] = useState(false);
 
     const onRefresh = useCallback(() => {

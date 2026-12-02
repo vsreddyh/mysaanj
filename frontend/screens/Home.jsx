@@ -8,34 +8,17 @@ import {
     TouchableOpacity,
     Image,
     Dimensions,
-    ToastAndroid,
 } from 'react-native';
 import { api } from '../api/client';
 const { width, height } = Dimensions.get('window');
 
 export default function Home({ navigation }) {
     const [count, setCount] = useState(null);
-    async function Authenticate() {
-        try {
-            await api.post(
-                '/en/logincaretaker'
-            );
-            navigation.navigate('Caretaker');
-        } catch (error) {
-            console.log(error);
-            ToastAndroid.show('Login failed. Try again.', ToastAndroid.SHORT);
-        }
+    function Authenticate() {
+        navigation.navigate('Login', { role: 'Caretaker' });
     }
-    async function DAuthenticate() {
-        try {
-            await api.post(
-                '/en/logindoctor'
-            );
-            navigation.navigate('Doctor');
-        } catch (error) {
-            console.log(error);
-            ToastAndroid.show('Login failed. Try again.', ToastAndroid.SHORT);
-        }
+    function DAuthenticate() {
+        navigation.navigate('Login', { role: 'Doctor' });
     }
     useEffect(() => {
         const getCount = async () => {

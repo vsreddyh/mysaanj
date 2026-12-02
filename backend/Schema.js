@@ -15,8 +15,8 @@ patientSchema = new mongoose.Schema({
 });
 oldAgeHomeSchema = new mongoose.Schema({
     name: String,
-    email: String,
-    password: String,
+    email: { type: String, unique: true },
+    password: String, // bcrypt hash - never plaintext
     doctors: Array,
     key: String,
     patients: Array,
@@ -43,6 +43,8 @@ reportSchema = new mongoose.Schema({
 
 doctorSchema = new mongoose.Schema({
     name: String,
+    email: { type: String, unique: true },
+    password: String, // bcrypt hash - never plaintext
     caretaker: Array,
 });
 
