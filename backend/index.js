@@ -26,7 +26,6 @@ app.use(cors({ origin: corsOrigins.length > 0 ? corsOrigins : false, credentials
 app.use(bodyParser.json({ limit: jsonLimit }));
 app.use(bodyParser.urlencoded({ limit: jsonLimit, extended: true }));
 const uri = process.env.MONGO_URL;
-mongoose.connect(uri);
 var store = new MongoDBStore({
     uri: uri,
     collection: 'mySessions',

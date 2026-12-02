@@ -17,29 +17,75 @@ const GEMINI_MODEL = 'gemini-3.8-flash';
 // handler below borrows it instead of opening per-request clients.
 const getDb = () => {
     if (!mongoose.connection || mongoose.connection.readyState !== 1) {
-        throw new Error('MongoDB connection not established.');
+        const unavailable = new Error('MongoDB connection not established.');
+        unavailable.statusCode = 503;
+        unavailable.publicMessage = 'Database not available';
+        throw unavailable;
     }
     return mongoose.connection.db;
 };
 
-// Model replies come wrapped in ```json fences. Extract the first {...}
-// instead of chained replaces so junk around it cannot break the parse.
+// Model replies come wrapped in ```json fences. Extract the first balanced
+// {...} object, tolerating fences or prose around it. Falls back to the
+// outermost span when braces never balance (e.g. truncated output).
 const extractJson = (text) => {
     const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start === -1 || end === -1 || end <= start) {
+    if (start === -1) {
         throw new Error('No JSON object in model reply');
     }
-    return JSON.parse(text.slice(start, end + 1));
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < text.length; i++) {
+        const ch = text[i];
+        if (inString) {
+            if (escaped) {
+                escaped = false;
+            } else if (ch === '\\') {
+                escaped = true;
+            } else if (ch === '"') {
+                inString = false;
+            }
+            continue;
+        }
+        if (ch === '"') {
+            inString = true;
+        } else if (ch === '{') {
+            depth++;
+        } else if (ch === '}') {
+            depth--;
+            if (depth === 0) {
+                return JSON.parse(text.slice(start, i + 1));
+            }
+        }
+    }
+    const end = text.lastIndexOf('}');
+    if (end > start) {
+        return JSON.parse(text.slice(start, end + 1));
+    }
+    throw new Error('No JSON object in model reply');
 };
 
-// Report dates arrive as DD/MM/YYYY; fall back to now when unparseable.
+// Report dates arrive as DD/MM/YYYY (see the extraction few-shot prompt).
+// Round-trip check rejects impossible calendar dates instead of letting
+// them roll over (e.g. 31/02 -> March).
 const parseReportDate = (value) => {
     if (typeof value === 'string') {
         const m = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
         if (m) {
-            const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-            if (!Number.isNaN(d.getTime())) return d;
+            const day = Number(m[1]);
+            const month = Number(m[2]);
+            const year = Number(m[3]);
+            const d = new Date(year, month - 1, day);
+            if (
+                !Number.isNaN(d.getTime()) &&
+                d.getDate() === day &&
+                d.getMonth() === month - 1 &&
+                d.getFullYear() === year
+            ) {
+                return d;
+            }
+            return new Date();
         }
     }
     return new Date();
@@ -85,8 +131,6 @@ const uploadpdf = async (req, res) => {
         const uploadFile = async (data, name) => {
             const buffer = Buffer.from(data, 'base64');
             const bucket = new GridFSBucket(db);
-            const uploadStream = bucket.openUploadStream(name);
-            const fileId = uploadStream.id;
             let parsed;
             try {
                 const pdfParser = new PDFParse({ data: buffer });
@@ -179,6 +223,10 @@ const uploadpdf = async (req, res) => {
 
             const jsonObject = response;
 
+            // Opened only after extraction succeeds: a parse failure or a
+            // non-medical file must not leave a dangling upload stream.
+            const uploadStream = bucket.openUploadStream(name);
+            const fileId = uploadStream.id;
             await new Promise((resolve, reject) => {
                 uploadStream.end(buffer, (error) => {
                     if (error) {
@@ -205,14 +253,9 @@ const uploadpdf = async (req, res) => {
 
         console.log('hi');
         async function function2(fileId, jsonObject, patientId, name, home) {
-            let report1 = new report({});
-            report1 = await report1.save();
-            const id = report1._id;
-            const patientDetails = await patient.findOne({ _id: patientId });
-            const listofreports = patientDetails.unverifiedreports || [];
-            listofreports.push(id);
-            patientDetails.unverifiedreports = listofreports;
-            patientDetails.save();
+            // Snapshot the extracted values before patient context is mixed
+            // into jsonObject for the analysis prompt below.
+            const extractedValues = { ...jsonObject };
 
             const apiKey = process.env.GEMINI_API_KEY;
             const genAI = new GoogleGenerativeAI(apiKey);
@@ -267,7 +310,21 @@ const uploadpdf = async (req, res) => {
                     'Report analysis failed to produce valid output';
                 throw parseError;
             }
-            const a = await report.findOne({ _id: id });
+            // Created only after the analysis succeeds, so a failed run
+            // leaves no report doc and no dangling patient reference.
+            const patientDetails = await patient.findOne({ _id: patientId });
+            if (!patientDetails) {
+                const missing = new Error('Patient not found');
+                missing.statusCode = 404;
+                missing.publicMessage = 'Patient not found';
+                throw missing;
+            }
+            const created = await new report({}).save();
+            const listofreports = patientDetails.unverifiedreports || [];
+            listofreports.push(created._id);
+            patientDetails.unverifiedreports = listofreports;
+            await patientDetails.save();
+            const a = await report.findOne({ _id: created._id });
             a.precautions = analysisjson['Precautions'];
             a.summary = analysisjson['Short-Analysis'];
             a.possibleDiseases = analysisjson['Possible-disease risks'];
@@ -278,8 +335,11 @@ const uploadpdf = async (req, res) => {
             a.oldAgeHomeId = home._id;
             a.oldAgeHomeName = home.name;
             a.file = fileId;
-            a.valuesFromReport = jsonObject;
-            a.dateOfReport = parseReportDate(jsonObject.date);
+            a.valuesFromReport = extractedValues;
+            const reportDate =
+                jsonObject.date ?? jsonObject.Date ??
+                jsonObject['Date of report'];
+            a.dateOfReport = parseReportDate(reportDate);
             await a.save();
             return true;
         }
