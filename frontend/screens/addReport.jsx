@@ -11,9 +11,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 export default function NewReport({ navigation, route }) {
-    const { info } = route.params;
-    const [id, setid] = useState(info._id);
-    const [name, setname] = useState(info.name);
+    const { info } = route.params ?? {};
+    const [id, setid] = useState(info?._id);
+    const [name, setname] = useState(info?.name);
     const [base64, setbase64] = useState(null);
     const [loading, setloading] = useState(false);
 
@@ -71,6 +71,14 @@ export default function NewReport({ navigation, route }) {
         }
     };
     const submitreport = async () => {
+        if (!id) {
+            ToastAndroid.showWithGravity(
+                'No patient selected',
+                ToastAndroid.SHORT,
+                ToastAndroid.CENTER
+            );
+            return;
+        }
         setloading(true);
         try {
             const response = await axios.post(

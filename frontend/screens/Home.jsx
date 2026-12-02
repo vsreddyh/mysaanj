@@ -8,6 +8,7 @@ import {
     TouchableOpacity,
     Image,
     Dimensions,
+    ToastAndroid,
 } from 'react-native';
 import axios from 'axios';
 const { width, height } = Dimensions.get('window');
@@ -22,6 +23,7 @@ export default function Home({ navigation }) {
             navigation.navigate('Caretaker');
         } catch (error) {
             console.log(error);
+            ToastAndroid.show('Login failed. Try again.', ToastAndroid.SHORT);
         }
     }
     async function DAuthenticate() {
@@ -32,6 +34,7 @@ export default function Home({ navigation }) {
             navigation.navigate('Doctor');
         } catch (error) {
             console.log(error);
+            ToastAndroid.show('Login failed. Try again.', ToastAndroid.SHORT);
         }
     }
     useEffect(() => {

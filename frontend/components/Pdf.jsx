@@ -3,18 +3,22 @@ import {
     StyleSheet,
     Dimensions,
     View,
+    Text,
     TouchableOpacity,
     Image,
 } from 'react-native';
 import Pdf from 'react-native-pdf';
 import axios from 'axios';
+import { encode as btoa } from 'base-64';
 import { BarIndicator } from 'react-native-indicators';
 export default function PDF({ navigation, route }) {
     const { fileId } = route.params ?? {};
     const [pdf, setpdf] = useState(null);
+    const [loadError, setLoadError] = useState(null);
     useEffect(() => {
         async function f1() {
             if (!fileId) {
+                setLoadError('No report selected.');
                 return;
             }
             try {
@@ -29,12 +33,14 @@ export default function PDF({ navigation, route }) {
                     for (let i = 0; i < bytes.byteLength; i++) {
                         binary += String.fromCharCode(bytes[i]);
                     }
+                    // Hermes has no global btoa; base-64 is pure JS.
                     return `data:application/pdf;base64,${btoa(binary)}`;
                 };
                 const x = arrayBufferToBase64(response.data);
                 setpdf(x);
             } catch (error) {
                 console.log(error);
+                setLoadError('Failed to load the PDF. Try again.');
             }
         }
         f1();
@@ -48,7 +54,7 @@ export default function PDF({ navigation, route }) {
                     <Image source={require('../assets/leftarrow.png')} />
                 </TouchableOpacity>
             </View>
-            {pdf ?
+            {pdf ? (
             <Pdf
                 source={source}
                 trustAllCerts={false}
@@ -60,15 +66,18 @@ export default function PDF({ navigation, route }) {
                 }}
                 onError={(error) => {
                     console.log(error);
+                    setLoadError('Failed to load the PDF. Try again.');
                 }}
                 onPressLink={(uri) => {
                     console.log(`Link pressed: ${uri}`);
                 }}
                 style={styles.pdf}
             />
-            :
-            <BarIndicator size={80} count= {7} color='rgb(0,102,255)' />
-            }
+            ) : loadError ? (
+                <Text>{loadError}</Text>
+            ) : (
+                <BarIndicator size={80} count={7} color='rgb(0,102,255)' />
+            )}
         </View>
     );
 }

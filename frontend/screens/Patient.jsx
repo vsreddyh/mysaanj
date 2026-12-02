@@ -1,4 +1,4 @@
-import { ScrollView, DrawerLayoutAndroid, Dimensions } from 'react-native';
+import { ScrollView, DrawerLayoutAndroid, Dimensions, View, Text, TouchableOpacity } from 'react-native';
 import { useRef, useState, useEffect } from 'react';
 import axios from 'axios';
 import CSidebar from "../components/Sidebar"
@@ -9,7 +9,14 @@ export default function Patient({navigation,route}){
     const drawer = useRef(null);
     const {info} = route.params ?? {}
     if (!info) {
-        return null;
+        return (
+            <View className='flex-1 items-center justify-center'>
+                <Text>No patient selected.</Text>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                    <Text className='text-blue-600 mt-2'>Go back</Text>
+                </TouchableOpacity>
+            </View>
+        );
     }
     return(
         <DrawerLayoutAndroid

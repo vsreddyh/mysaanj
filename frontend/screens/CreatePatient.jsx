@@ -1,4 +1,4 @@
-import { ScrollView, DrawerLayoutAndroid, Dimensions } from 'react-native';
+import { ScrollView, DrawerLayoutAndroid, Dimensions, ToastAndroid } from 'react-native';
 import { useRef, useState, useEffect } from 'react';
 import Searchbar2 from '../components/Searchbar2';
 import CSidebar from '../components/Sidebar';
@@ -29,15 +29,27 @@ export default function CreatePatient({ navigation }) {
                 return response.data;
             };
             savepatient()
-                .then(() => {
+                .then((savedId) => {
                     setsave(false);
                     setok(false);
+                    if (!savedId) {
+                        console.log('create patient failed: empty response');
+                        ToastAndroid.show(
+                            'Could not save patient. Try again.',
+                            ToastAndroid.SHORT
+                        );
+                        return;
+                    }
                     navigation.navigate('Caretaker');
                 })
                 .catch((error) => {
                     console.log(error);
                     setsave(false);
                     setok(false);
+                    ToastAndroid.show(
+                        'Could not save patient. Try again.',
+                        ToastAndroid.SHORT
+                    );
                 });
         }
     }, [save, ok]);

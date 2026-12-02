@@ -60,9 +60,11 @@ export default function ReviewReport({ navigation, route }) {
                 navigation.navigate('Doctor');
             } else {
                 console.log('review failed', response.data);
+                setshowwarnig(true);
             }
         } catch (error) {
             console.error(error);
+            setshowwarnig(true);
         }
     }
     if (loadError) {
@@ -177,7 +179,10 @@ export default function ReviewReport({ navigation, route }) {
                     <TextInput
                         className='pl-2'
                         placeholder='Enter your review here'
-                        onChangeText={setnote}
+                        onChangeText={(text) => {
+                            setnote(text);
+                            setshowwarnig(false);
+                        }}
                     />
                 </View>
                 {showwarning && (

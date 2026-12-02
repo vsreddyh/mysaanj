@@ -5,6 +5,7 @@ import {
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
+    ToastAndroid,
 } from 'react-native';
 import axios from 'axios';
 export default function Dsidebar({
@@ -41,9 +42,12 @@ export default function Dsidebar({
             if(response.data === "done"){
                 setrefresh(!refresh)
                 onRefresh();
+            } else {
+                ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
             }
         } catch (error) {
             console.error(error);
+            ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
         }
     }
 
@@ -57,6 +61,7 @@ export default function Dsidebar({
             }
         } catch (error) {
             console.error(error);
+            ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
         }
     }
     return (
@@ -125,7 +130,7 @@ export default function Dsidebar({
                         </View>
                         {dropdown && doctor && (
                             <View className='flex h-fit ml-6 w-full'>
-                                {doctor.caretaker.map((c, index) => (
+                                {(doctor.caretaker || []).map((c, index) => (
                                     <View
                                         key={index}
                                         className='flex-row items-center h-fit w-[90%]'
