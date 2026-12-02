@@ -111,7 +111,6 @@ const safety_settings = [
 ];
 
 const uploadpdf = async (req, res) => {
-    console.log('working');
     try {
         const db = getDb();
         const { file, filename, patientId } = req.body;
@@ -239,10 +238,6 @@ const uploadpdf = async (req, res) => {
                             .catch(() => {});
                         reject(error);
                     } else {
-                        console.log(
-                            `${name} uploaded successfully, stored under id:`,
-                            fileId
-                        );
                         resolve(fileId);
                     }
                 });
@@ -257,7 +252,6 @@ const uploadpdf = async (req, res) => {
         const fileId = fileDetails.fileId;
         const jsonObject = fileDetails.jsonObject;
 
-        console.log('hi');
         async function function2(fileId, jsonObject, patientId, name, home) {
             // Snapshot the extracted values before patient context is mixed
             // into jsonObject for the analysis prompt below.
@@ -377,7 +371,6 @@ const uploadpdf = async (req, res) => {
                 .catch(() => {});
             throw analysisError;
         }
-        console.log('analysis_response ', analysis_response);
         return res.json({ data: true });
     } catch (error) {
         logError(req, error);

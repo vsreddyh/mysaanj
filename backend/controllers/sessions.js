@@ -34,6 +34,14 @@ const signupcaretaker = async (req, res) => {
                 error: 'Name, valid email and password (min 8 chars) required',
             });
         }
+        if (
+            (address !== undefined &&
+                (typeof address !== 'string' || address.length > 500)) ||
+            (contact !== undefined &&
+                (typeof contact !== 'string' || contact.length > 20))
+        ) {
+            return res.status(400).json({ error: 'Invalid address/contact' });
+        }
         const existing = await oldAgeHome.findOne({
             email: email.toLowerCase(),
         });

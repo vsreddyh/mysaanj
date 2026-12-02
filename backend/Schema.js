@@ -23,7 +23,8 @@ oldAgeHomeSchema = new mongoose.Schema({
     key: String,
     patients: Array,
     address: String,
-    contact: Number,
+    // String like patient.phone: Number drops leading zeros at signup.
+    contact: String,
 });
 reportSchema = new mongoose.Schema({
     patient: String,

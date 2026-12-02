@@ -60,14 +60,19 @@ app.get('/welcome', (req, res) => {
 app.use('/en', approute);
 
 // Central error handler: JSON 413s for oversized bodies; coded errors keep
-// their status; everything else is a generic 500. Logging is structured
-// and PII-free (see logger.js) - never log req.body here.
+// their status and public message; everything else is a generic 500.
+// Logging is structured and PII-free (see logger.js) - never log req.body.
 app.use((err, req, res, next) => {
     if (err && (err.status === 413 || err.type === 'entity.too.large')) {
         return res.status(413).json({ error: 'Payload too large' });
     }
     logError(req, err);
-    if (err && Number.isInteger(err.statusCode) && err.statusCode < 500) {
+    if (err && Number.isInteger(err.statusCode)) {
+        if (err.statusCode >= 500) {
+            return res.status(err.statusCode).json({
+                error: err.publicMessage || 'Internal server error',
+            });
+        }
         return res
             .status(err.statusCode)
             .json({ error: err.publicMessage || 'Request failed' });

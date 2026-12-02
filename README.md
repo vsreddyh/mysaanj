@@ -90,13 +90,17 @@ linked.
 
 ### API hardening
 
-- Every `/en/*` data route validates body/query (`backend/validate.js`,
-  400 with field names only — values are never echoed).
+- Routes that take user input validate it (`backend/validate.js`, 400
+  with field names only — values are never echoed). Paramless reads
+  (`/count`, `/getreports`, `/getpatients`) and the auth/session
+  endpoints (already field-checked in `sessions.js`) carry no validator.
 - Auth + upload are rate-limited (in-memory store, single instance).
-- Errors are logged as `{ts, method, path, name, code}` — never messages
-  or bodies, since driver messages can embed field values.
-- `phone` is stored as a string (Number drops leading zeros); pre-existing
-  numeric phones still read fine.
+- Errors are logged as `{ts, method, path, name, code, statusCode}` — never
+  messages or bodies, since driver messages can embed field values.
+- `phone` and home `contact` are stored as strings (Number drops
+  leading zeros at signup); pre-existing numeric values still read fine.
+  Patient phone comes from the home's contact (the form has no phone
+  field); client-sent `phone` is not consumed.
 
 Required env vars (see `backend/.env.example`):
 

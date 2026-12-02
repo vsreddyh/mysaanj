@@ -227,6 +227,7 @@ const addkey = async (req, res) => {
         }
         res.json('success');
     } catch (error) {
+        logError(req, error);
         res.status(500).json({
             error: 'Failed to add key',
         });
