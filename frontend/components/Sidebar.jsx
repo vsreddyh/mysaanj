@@ -16,6 +16,7 @@ export default function CSidebar({ drawer, navigation,
     const [caretaker, setcaretaker] = useState(null);
     const [cdetails, setcdetails] = useState(null);
     const [refresh,setrefresh]=useState(false);
+    const [fetchError, setFetchError] = useState(null);
     useEffect(() => {
         async function x() {
             try {
@@ -32,8 +33,10 @@ export default function CSidebar({ drawer, navigation,
                 );
                 console.log(response.data);
                 setcaretaker(response.data);
+                setFetchError(null);
             } catch (error) {
                 console.error(error);
+                setFetchError('Could not load the menu. Try again.');
             }
         }
         x();
@@ -59,11 +62,26 @@ export default function CSidebar({ drawer, navigation,
             );
             if (response.data === true) {
                 navigation.navigate('Home');
+            } else {
+                ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
             }
         } catch (error) {
             console.error(error);
             ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
         }
+    }
+    if (fetchError && !caretaker) {
+        return (
+            <View className='flex-1 items-center justify-center p-4'>
+                <Text>{fetchError}</Text>
+                <TouchableOpacity onPress={() => setrefresh(!refresh)}>
+                    <Text className='text-blue-600 mt-2'>Retry</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => drawer.current?.closeDrawer()}>
+                    <Text className='text-blue-600 mt-2'>Close</Text>
+                </TouchableOpacity>
+            </View>
+        );
     }
     return (
         caretaker &&

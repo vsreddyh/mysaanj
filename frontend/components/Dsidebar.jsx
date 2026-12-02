@@ -19,6 +19,7 @@ export default function Dsidebar({
     const [doctor, setdoctor] = useState(null);
     const [ddetails, setddetails] = useState(null);
     const [refresh,setrefresh]=useState(false);
+    const [fetchError, setFetchError] = useState(null);
     useEffect(() => {
         async function x() {
             try {
@@ -34,8 +35,10 @@ export default function Dsidebar({
                     `http://192.168.43.1:3000/en/getdoctorinfo?id=${response1.data.oldageid}`
                 );
                 setdoctor(response.data);
+                setFetchError(null);
             } catch (error) {
                 console.error(error);
+                setFetchError('Could not load the menu. Try again.');
             }
         }
         x();
@@ -62,11 +65,26 @@ export default function Dsidebar({
             );
             if (response.data === true) {
                 navigation.navigate('Home');
+            } else {
+                ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
             }
         } catch (error) {
             console.error(error);
             ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
         }
+    }
+    if (fetchError && !doctor) {
+        return (
+            <View className='flex-1 items-center justify-center p-4'>
+                <Text>{fetchError}</Text>
+                <TouchableOpacity onPress={() => setrefresh(!refresh)}>
+                    <Text className='text-blue-600 mt-2'>Retry</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => drawer.current?.closeDrawer()}>
+                    <Text className='text-blue-600 mt-2'>Close</Text>
+                </TouchableOpacity>
+            </View>
+        );
     }
     return (
         doctor &&
