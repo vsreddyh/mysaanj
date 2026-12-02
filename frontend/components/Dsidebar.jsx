@@ -7,7 +7,7 @@ import {
     TouchableWithoutFeedback,
     ToastAndroid,
 } from 'react-native';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function Dsidebar({
     drawer,
     navigation,
@@ -23,16 +23,16 @@ export default function Dsidebar({
     useEffect(() => {
         async function x() {
             try {
-                const response1 = await axios.get(
-                    'http://192.168.43.1:3000/en/checksession'
+                const response1 = await api.get(
+                    '/en/checksession'
                 );
                 if (!response1.data?.oldageid) {
                     navigation.navigate('Home');
                     return;
                 }
                 setddetails(response1.data);
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getdoctorinfo?id=${response1.data.oldageid}`
+                const response = await api.get(
+                    `/en/getdoctorinfo?id=${response1.data.oldageid}`
                 );
                 setdoctor(response.data);
                 setFetchError(null);
@@ -48,7 +48,7 @@ export default function Dsidebar({
     }, [isFocused, refreshing,refresh]);
     async function deletekey(x){
         try {
-            const response = await axios.post("http://192.168.43.1:3000/en/deletekey",{id:x});
+            const response = await api.post("/en/deletekey",{id:x});
             if(response.data === "done"){
                 setrefresh(!refresh)
                 onRefresh?.();
@@ -63,8 +63,8 @@ export default function Dsidebar({
 
     async function logout() {
         try {
-            const response = await axios.post(
-                'http://192.168.43.1:3000/en/deletesession'
+            const response = await api.post(
+                '/en/deletesession'
             );
             if (response.data === true) {
                 navigation.navigate('Home');

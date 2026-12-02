@@ -9,7 +9,7 @@ import {
     TouchableWithoutFeedback,
 } from 'react-native';
 import ReportCard from '../components/ReportCard.jsx';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function ReviewReport({ navigation, route }) {
     const { data } = route.params ?? {};
     const [patient, setpatient] = useState(true);
@@ -28,12 +28,12 @@ export default function ReviewReport({ navigation, route }) {
                 return;
             }
             try {
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getpatient?id=${data.patientId}`
+                const response = await api.get(
+                    `/en/getpatient?id=${data.patientId}`
                 );
                 setpatient(response.data);
-                const response1 = await axios.get(
-                    `http://192.168.43.1:3000/en/getreport?id=${data._id}`
+                const response1 = await api.get(
+                    `/en/getreport?id=${data._id}`
                 );
                 console.log(response1.data);
                 setreportdata(response1.data);
@@ -55,8 +55,8 @@ export default function ReviewReport({ navigation, route }) {
             return;
         }
         try {
-            const response = await axios.post(
-                `http://192.168.43.1:3000/en/reviewreport`,
+            const response = await api.post(
+                `/en/reviewreport`,
                 { id: reportdata._id, note: note }
             );
             if (response.data === 'reviewed') {

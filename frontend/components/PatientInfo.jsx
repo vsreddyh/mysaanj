@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import ReportCard from './ReportCard';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function PatientInfo({ navigation, info }) {
     const [data, setdata] = useState(info);
     const [editcontact, seteditcontact] = useState(false);
@@ -30,8 +30,8 @@ export default function PatientInfo({ navigation, info }) {
                 return;
             }
             try {
-                const response = await axios.get(
-                    `http://192.168.43.1:3000/en/getpatient?id=${info._id}`
+                const response = await api.get(
+                    `/en/getpatient?id=${info._id}`
                 );
                 setdata(response.data);
                 setRefreshFailed(false);

@@ -8,7 +8,7 @@ import {
 import { WaveIndicator } from 'react-native-indicators';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import axios from 'axios';
+import { api } from '../api/client';
 import { useEffect, useState } from 'react';
 export default function NewReport({ navigation, route }) {
     const { info } = route.params ?? {};
@@ -95,8 +95,8 @@ export default function NewReport({ navigation, route }) {
         }
         setloading(true);
         try {
-            const response = await axios.post(
-                'http://192.168.43.1:3000/en/upload',
+            const response = await api.post(
+                '/en/upload',
                 {
                     file: base64,
                     filename: 'Report',

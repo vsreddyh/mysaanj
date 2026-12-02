@@ -1,6 +1,5 @@
 import { ScrollView, DrawerLayoutAndroid, Dimensions, View, Text, TouchableOpacity } from 'react-native';
 import { useRef, useState, useEffect } from 'react';
-import axios from 'axios';
 import CSidebar from "../components/Sidebar"
 import Searchbar3 from '../components/Searchbar3';
 import PatientInfo from '../components/PatientInfo';

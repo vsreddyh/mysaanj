@@ -12,7 +12,7 @@ import ReportCardD from '../components/ReportCardD';
 import Dsidebar from '../components/Dsidebar';
 const { width, height } = Dimensions.get('window');
 import { useIsFocused } from '@react-navigation/native';
-import axios from 'axios';
+import { api } from '../api/client';
 import Addkey from '../components/addkey';
 export default function Doctor({ navigation, route }) {
     const [refreshing, setRefreshing] = useState(false);
@@ -31,8 +31,8 @@ export default function Doctor({ navigation, route }) {
     useEffect(() => {
         async function getcurr() {
             try {
-                const response1 = await axios.get(
-                    'http://192.168.43.1:3000/en/getreports'
+                const response1 = await api.get(
+                    '/en/getreports'
                 );
                 setlist(response1.data);
                 setLoadError(null);

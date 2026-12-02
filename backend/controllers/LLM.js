@@ -38,7 +38,7 @@ const safety_settings = [
 
 const uploadpdf = async (req, res) => {
     console.log('working');
-    const mongoURI = process.env.MONGO;
+    const mongoURI = process.env.MONGO_URL;
     const databaseName = 'Saanjh';
     const client = new MongoClient(mongoURI);
     let db;
@@ -76,7 +76,7 @@ const uploadpdf = async (req, res) => {
             parsed = pdfResult.text;
             await pdfParser.destroy();
             async function function1(parsed) {
-                const apiKey = process.env.API_KEY_2;
+                const apiKey = process.env.GEMINI_API_KEY;
                 const genAI = new GoogleGenerativeAI(apiKey);
 
                 const model = genAI.getGenerativeModel({
@@ -187,7 +187,7 @@ const uploadpdf = async (req, res) => {
             patientDetails.unverifiedreports = listofreports;
             patientDetails.save();
 
-            const apiKey = process.env.API_KEY_2;
+            const apiKey = process.env.GEMINI_API_KEY;
             const genAI = new GoogleGenerativeAI(apiKey);
             const model = genAI.getGenerativeModel({
                 model: 'gemini-1.5-flash',
@@ -270,7 +270,7 @@ const uploadpdf = async (req, res) => {
 };
 
 const pdfid = async (req, res) => {
-    const mongoURI = process.env.MONGO;
+    const mongoURI = process.env.MONGO_URL;
     const databaseName = 'Saanjh';
     let client;
     try {

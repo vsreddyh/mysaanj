@@ -1,14 +1,14 @@
 import { View, Text, TextInput, TouchableOpacity, ToastAndroid } from 'react-native';
 import { useState } from 'react';
-import axios from 'axios';
+import { api } from '../api/client';
 export default function Addkey({ setaddkey }) {
     const [key, setkey] = useState('');
     const [de,setde]=useState(false)
     async function addkey() {
         setde(false);
         try {
-            const response = await axios.post(
-                'http://192.168.43.1:3000/en/addkey',
+            const response = await api.post(
+                '/en/addkey',
                 { key: key }
             );
             if (response.data === 'success') {
