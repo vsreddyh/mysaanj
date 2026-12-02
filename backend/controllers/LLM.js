@@ -426,4 +426,4 @@ const pdfid = async (req, res) => {
     }
 };
 
-module.exports = { uploadpdf,pdfid };
+module.exports = { uploadpdf, pdfid, extractJson, parseReportDate };

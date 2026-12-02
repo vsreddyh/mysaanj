@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, Image, ScrollView, TouchableOpacity } from 'react-native';
 import ReportCard from './ReportCard';
+import Disclaimer from './Disclaimer';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 export default function ViewReport({ navigation, route }) {
@@ -80,8 +81,11 @@ export default function ViewReport({ navigation, route }) {
                     <Text className='text-lg'>Gender:- {patient.gender}</Text>
                 </View>
                 <View className='w-[75%] mt-4'>
-                    <Text className='text-lg'>Severity:- {data.severity}</Text>
+                    <Text className='text-lg'>
+                        Severity (experimental AI estimate):- {data.severity}
+                    </Text>
                 </View>
+                <Disclaimer />
                 <TouchableOpacity className="h-20 flex justify-center items-center bg-zinc-300 w-[80%] rounded-2xl" onPress={()=>navigation.navigate('Pdf',{fileId:data.file})}>
                     <Text>Click here to view the Medical Report</Text>
                 </TouchableOpacity>

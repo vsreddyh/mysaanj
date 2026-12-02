@@ -76,7 +76,24 @@ is the only public *data* route; the auth/session endpoints (`signup*`,
 
 A newly signed-up doctor sees an empty Doctor screen until a caretaker
 shares their home key: tap `+`, enter the key from the caretaker's sidebar
-(`Key:- ...`). Only then do `getreports` and reviews resolve. Signup
+(`Key:- ...`). Only then do `getreports` and reviews resolve.
+
+### Supported end-to-end flow
+
+1. Caretaker signs up (`Signup` screen) -> lands on `Caretaker`.
+2. `+` -> `CreatePatient` -> patient appears in the list.
+3. `NewReport` -> pick a lab PDF -> `Submit` -> report lands in
+   `unverifiedreports` (extraction + analysis run server-side).
+4. Doctor signs up, adds the home key (`+` -> key from the caretaker's
+   sidebar), opens the report (`DReport`), writes a note, submits ->
+   report moves to `verifiedreports`.
+5. Both roles view the PDF from the report screens.
+
+Backend versions: see `backend/package.json` (`engines` pins the Node
+floor). Frontend: Expo SDK 58 / React 19 / RN 0.88 (see
+`frontend/package.json`). Automated checks: `cd backend && npm test`
+(node:test, in-memory Mongo - auth, validation, review transition);
+CI runs backend tests + `expo-doctor` on every PR. Signup
 generates a random key for new homes; homes created before this change
 have none — set one manually in MongoDB for them or they can never be
 linked.
@@ -108,4 +125,11 @@ Required env vars (see `backend/.env.example`):
 - `GEMINI_API_KEY` — Google Gemini API key.
 - `SESSION_KEY` — random secret for signing session cookies.
 
-`vercel.json` targets Vercel Node for the backend.
+### Hosting
+
+The backend is stateful (express-session + Mongo session store, GridFS
+streaming, ~minute-long LLM calls, 20 MB bodies) and does not fit
+serverless functions — the old `vercel.json` was removed. Run it on a
+long-lived host (Render / Fly / a VM) with `npm start`, behind HTTPS, with
+`NODE_ENV=production`, `SESSION_KEY`, `MONGO_URL`, `GEMINI_API_KEY`,
+`CORS_ORIGIN`, and `COOKIE_SAMESITE` set (see `backend/.env.example`).

@@ -9,6 +9,7 @@ import {
     TouchableWithoutFeedback,
 } from 'react-native';
 import ReportCard from '../components/ReportCard.jsx';
+import Disclaimer from '../components/Disclaimer';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 export default function ReviewReport({ navigation, route }) {
@@ -123,9 +124,10 @@ export default function ReviewReport({ navigation, route }) {
                 </View>
                 <View className='w-[75%] mt-4'>
                     <Text className='text-lg'>
-                        Severity:- {reportdata.severity}
+                        Severity (experimental AI estimate):- {reportdata.severity}
                     </Text>
                 </View>
+                <Disclaimer />
                 <TouchableOpacity className="h-20 flex justify-center items-center bg-zinc-300 w-[80%] rounded-2xl" onPress={()=>navigation.navigate('Pdf',{fileId:reportdata.file})}>
                     <Text>Click here to view the Medical Report</Text>
                 </TouchableOpacity>

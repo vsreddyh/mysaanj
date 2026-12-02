@@ -11,13 +11,18 @@ const {
 
 const uniqueIds = (values) => [...new Set(values.map(String))];
 
+// Served with every single-report response and shown in the app: the
+// analysis below is machine-generated and must be verified by a doctor.
+const AI_DISCLAIMER =
+    'AI-generated analysis for assistance only. Doctor verification required. Severity is an experimental estimate, not a clinical grade.';
+
 const getReport = async (req, res) => {
     try {
         const reportInfo = await findAccessibleReport(req.session, req.query.id);
         if (!reportInfo) {
             return res.status(404).json({ error: 'Report not found' });
         }
-        res.json(reportInfo);
+        res.json({ ...reportInfo.toObject(), disclaimer: AI_DISCLAIMER });
     } catch (error) {
         logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve reports' });
