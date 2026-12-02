@@ -19,6 +19,7 @@ export default function ReviewReport({ navigation, route }) {
     const [showpossiblediseases, setshowpossiblediseases] = useState(true);
     const [note, setnote] = useState('');
     const [showwarning, setshowwarnig] = useState(false);
+    const [submitError, setSubmitError] = useState(null);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
         async function f1() {
@@ -60,17 +61,20 @@ export default function ReviewReport({ navigation, route }) {
                 navigation.navigate('Doctor');
             } else {
                 console.log('review failed', response.data);
-                setshowwarnig(true);
+                setSubmitError('Could not submit the review. Try again.');
             }
         } catch (error) {
             console.error(error);
-            setshowwarnig(true);
+            setSubmitError('Could not submit the review. Try again.');
         }
     }
     if (loadError) {
         return (
             <View className='flex-1 items-center justify-center'>
                 <Text>{loadError}</Text>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                    <Text className='text-blue-600 mt-2'>Go back</Text>
+                </TouchableOpacity>
             </View>
         );
     }
@@ -188,6 +192,11 @@ export default function ReviewReport({ navigation, route }) {
                 {showwarning && (
                     <Text className='text-red-500 font-bold'>
                         You must write review
+                    </Text>
+                )}
+                {submitError && (
+                    <Text className='text-red-500 font-bold'>
+                        {submitError}
                     </Text>
                 )}
                 <TouchableWithoutFeedback onPress={review}>

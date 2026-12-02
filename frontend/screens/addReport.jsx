@@ -47,26 +47,40 @@ export default function NewReport({ navigation, route }) {
     };
 
     const pickDocument = async () => {
-        let result;
         const options = {
             type: 'application/pdf',
             copyToCacheDirectory: false,
         };
 
+        let result;
         try {
             result = await DocumentPicker.getDocumentAsync(options);
             console.log(result);
         } catch (err) {
             console.error('Error picking document:', err);
+            ToastAndroid.showWithGravity(
+                'Could not open the document picker',
+                ToastAndroid.SHORT,
+                ToastAndroid.CENTER
+            );
+            return;
         }
 
         if (result.canceled === false) {
             const uri = result.assets[0].uri;
             try {
                 const base64String = await convertFileToBase64(uri);
+                if (!base64String) {
+                    throw new Error('Empty conversion result');
+                }
                 setbase64(base64String);
             } catch (err) {
                 console.error('Error converting file to Base64:', err);
+                ToastAndroid.showWithGravity(
+                    'Could not read the file. Try again',
+                    ToastAndroid.SHORT,
+                    ToastAndroid.CENTER
+                );
             }
         }
     };
@@ -91,7 +105,7 @@ export default function NewReport({ navigation, route }) {
                 }
             );
             setloading(false);
-            if (response.data.data === true) {
+            if (response.data?.data === true) {
                 navigation.navigate('Patient', { info: info });
             } else {
                 setbase64(null);

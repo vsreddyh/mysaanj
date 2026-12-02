@@ -1,4 +1,4 @@
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ToastAndroid } from 'react-native';
 import { useState } from 'react';
 import axios from 'axios';
 export default function Addkey({ setaddkey }) {
@@ -18,6 +18,7 @@ export default function Addkey({ setaddkey }) {
             }
         } catch (error) {
             console.log(error);
+            ToastAndroid.show('Could not add key. Try again.', ToastAndroid.SHORT);
         }
     }
     return (

@@ -9,9 +9,11 @@ export default function ViewReport({ navigation, route }) {
     const [showprecautions, setshowprecautions] = useState(false);
     const [showprescription, setprescription] = useState(false);
     const [showpossiblediseases, setshowpossiblediseases] = useState(false);
+    const [loadError, setLoadError] = useState(null);
     useEffect(() => {
         async function f1() {
             if (!data) {
+                setLoadError('No report selected.');
                 return;
             }
             try {
@@ -24,10 +26,21 @@ export default function ViewReport({ navigation, route }) {
                 setDOB(D.getFullYear() - C.getFullYear());
             } catch (error) {
                 console.error(error);
+                setLoadError('Failed to load the report. Try again.');
             }
         }
         f1();
     }, []);
+    if (loadError) {
+        return (
+            <View className='flex-1 items-center justify-center'>
+                <Text>{loadError}</Text>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                    <Text className='text-blue-600 mt-2'>Go back</Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
     return (
         patient &&
         data && (
