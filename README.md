@@ -16,7 +16,7 @@ health parameters with Gemini and generates summary, precautions, severity
 ```
 Expo app ──► Express /en/* ──┬──► MongoDB (patients, reports, homes, doctors)
                               ├──► GridFS (report PDFs)
-                              └──► Gemini 1.5-flash (parameter extraction + analysis)
+                              └──► Gemini 3.8-flash (parameter extraction + analysis)
 ```
 
 - 20 endpoints under `/en` (`backend/route.js`): auth (signup/login ×2),
