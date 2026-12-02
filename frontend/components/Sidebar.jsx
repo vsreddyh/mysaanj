@@ -5,6 +5,7 @@ import {
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
+    ToastAndroid,
 } from 'react-native';
 import axios from 'axios';
 export default function CSidebar({ drawer, navigation,
@@ -15,34 +16,75 @@ export default function CSidebar({ drawer, navigation,
     const [caretaker, setcaretaker] = useState(null);
     const [cdetails, setcdetails] = useState(null);
     const [refresh,setrefresh]=useState(false);
+    const [fetchError, setFetchError] = useState(null);
     useEffect(() => {
         async function x() {
-            const response1 = await axios.get(
-                'http://192.168.43.1:3000/en/checksession'
-            );
-            setcdetails(response1.data);
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getoldagehomeinfo?id=${response1.data.oldageid}`
-            );
-            console.log(response.data);
-            setcaretaker(response.data);
+            try {
+                const response1 = await axios.get(
+                    'http://192.168.43.1:3000/en/checksession'
+                );
+                if (!response1.data?.oldageid) {
+                    navigation.navigate('Home');
+                    return;
+                }
+                setcdetails(response1.data);
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getoldagehomeinfo?id=${response1.data.oldageid}`
+                );
+                console.log(response.data);
+                setcaretaker(response.data);
+                setFetchError(null);
+            } catch (error) {
+                console.error(error);
+                setFetchError('Could not load the menu. Try again.');
+                if (caretaker) {
+                    ToastAndroid.show('Could not refresh the menu.', ToastAndroid.SHORT);
+                }
+            }
         }
         x();
     }, [refresh,isFocused,refreshing]);
     async function deletekey(x){
-        response=await axios.post("http://192.168.43.1:3000/en/deletekey",{id:x});
-        if(response.data="done"){
-            setrefresh(!refresh)
-            onRefresh();
+        try {
+            const response = await axios.post("http://192.168.43.1:3000/en/deletekey",{id:x});
+            if(response.data === "done"){
+                setrefresh(!refresh)
+                onRefresh?.();
+            } else {
+                ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
+            }
+        } catch (error) {
+            console.error(error);
+            ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
         }
     }
     async function logout() {
-        response = await axios.post(
-            'http://192.168.43.1:3000/en/deletesession'
-        );
-        if (response.data === true) {
-            navigation.navigate('Home');
+        try {
+            const response = await axios.post(
+                'http://192.168.43.1:3000/en/deletesession'
+            );
+            if (response.data === true) {
+                navigation.navigate('Home');
+            } else {
+                ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
+            }
+        } catch (error) {
+            console.error(error);
+            ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
         }
+    }
+    if (fetchError && !caretaker) {
+        return (
+            <View className='flex-1 items-center justify-center p-4'>
+                <Text>{fetchError}</Text>
+                <TouchableOpacity onPress={() => setrefresh(!refresh)}>
+                    <Text className='text-blue-600 mt-2'>Retry</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => drawer.current?.closeDrawer()}>
+                    <Text className='text-blue-600 mt-2'>Close</Text>
+                </TouchableOpacity>
+            </View>
+        );
     }
     return (
         caretaker &&
@@ -111,7 +153,7 @@ export default function CSidebar({ drawer, navigation,
                         </View>
                         {dropdown && caretaker && (
                             <View className='flex h-fit ml-6 w-full'>
-                                {caretaker.doctors.map((doctor, index) => (
+                                {(caretaker.doctors || []).map((doctor, index) => (
                                     <View
                                         key={index}
                                         className='flex-row items-center h-fit w-[90%]'

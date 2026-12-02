@@ -3,24 +3,44 @@ import { View, Text, Image, ScrollView, TouchableOpacity } from 'react-native';
 import ReportCard from './ReportCard';
 import axios from 'axios';
 export default function ViewReport({ navigation, route }) {
-    const { data } = route.params;
+    const { data } = route.params ?? {};
     const [patient, setpatient] = useState(null);
     const [DOB, setDOB] = useState(null);
     const [showprecautions, setshowprecautions] = useState(false);
     const [showprescription, setprescription] = useState(false);
     const [showpossiblediseases, setshowpossiblediseases] = useState(false);
+    const [loadError, setLoadError] = useState(null);
     useEffect(() => {
         async function f1() {
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getpatient?id=${data.patientId}`
-            );
-            setpatient(response.data);
-            const D = new Date();
-            const C = new Date(response.data.DOB);
-            setDOB(D.getFullYear() - C.getFullYear());
+            if (!data) {
+                setLoadError('No report selected.');
+                return;
+            }
+            try {
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getpatient?id=${data.patientId}`
+                );
+                setpatient(response.data);
+                const D = new Date();
+                const C = new Date(response.data.DOB);
+                setDOB(D.getFullYear() - C.getFullYear());
+            } catch (error) {
+                console.error(error);
+                setLoadError('Failed to load the report. Try again.');
+            }
         }
         f1();
     }, []);
+    if (loadError) {
+        return (
+            <View className='flex-1 items-center justify-center'>
+                <Text>{loadError}</Text>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                    <Text className='text-blue-600 mt-2'>Go back</Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
     return (
         patient &&
         data && (
@@ -82,7 +102,7 @@ export default function ViewReport({ navigation, route }) {
                 </View>
                 {showprecautions && (
                     <View className='w-[75%] mt-3 px-2'>
-                        {data.precautions.map((precaution, index) => (
+                        {(data.precautions || []).map((precaution, index) => (
                             <Text key={index} className='text-base'>
                                 {precaution}
                             </Text>
@@ -110,7 +130,7 @@ export default function ViewReport({ navigation, route }) {
                 </View>
                 {showpossiblediseases && (
                     <View className='w-[75%] mt-3 px-2'>
-                        {data.possibleDiseases.map((disease, index) => (
+                        {(data.possibleDiseases || []).map((disease, index) => (
                             <Text key={index} className='text-base'>
                                 {disease}
                             </Text>

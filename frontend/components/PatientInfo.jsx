@@ -15,6 +15,7 @@ export default function PatientInfo({ navigation, info }) {
     const [editcontact, seteditcontact] = useState(false);
     const [date, setdate] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [refreshFailed, setRefreshFailed] = useState(false);
     const isFocused = useIsFocused();
 
     const onRefresh = useCallback(() => {
@@ -25,13 +26,22 @@ export default function PatientInfo({ navigation, info }) {
     }, []);
     useEffect(() => {
         async function function1() {
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getpatient?id=${info._id}`
-            );
-            setdata(response.data);
-            const x = new Date();
-            const y = new Date(response.data.DOB);
-            setdate(x.getFullYear() - y.getFullYear());
+            if (!info) {
+                return;
+            }
+            try {
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getpatient?id=${info._id}`
+                );
+                setdata(response.data);
+                setRefreshFailed(false);
+                const x = new Date();
+                const y = new Date(response.data.DOB);
+                setdate(x.getFullYear() - y.getFullYear());
+            } catch (error) {
+                console.error(error);
+                setRefreshFailed(true);
+            }
         }
         function1();
     }, [refreshing, isFocused]);
@@ -43,6 +53,14 @@ export default function PatientInfo({ navigation, info }) {
             }
             className='w-screen pl-2'
         >
+            {refreshFailed && (
+                <View className='w-[75%] mt-2 p-2 bg-red-100 rounded-lg'>
+                    <Text className='text-red-700'>
+                        Could not refresh patient data. Showing last known
+                        info.
+                    </Text>
+                </View>
+            )}
             <View className='w-full ml-5 mt-2'>
                 <TouchableOpacity
                     onPress={() => navigation.navigate('Caretaker')}

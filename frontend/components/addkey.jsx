@@ -1,19 +1,25 @@
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ToastAndroid } from 'react-native';
 import { useState } from 'react';
 import axios from 'axios';
 export default function Addkey({ setaddkey }) {
     const [key, setkey] = useState('');
     const [de,setde]=useState(false)
     async function addkey() {
-        const response = await axios.post(
-            'http://192.168.43.1:3000/en/addkey',
-            { key: key }
-        );
-        if (response.data == 'success') {
-            setaddkey(false);
-        }
-        if(response.data=="fail"){
-            setde(true)
+        setde(false);
+        try {
+            const response = await axios.post(
+                'http://192.168.43.1:3000/en/addkey',
+                { key: key }
+            );
+            if (response.data === 'success') {
+                setaddkey(false);
+            }
+            if (response.data === 'fail') {
+                setde(true);
+            }
+        } catch (error) {
+            console.log(error);
+            ToastAndroid.show('Could not add key. Try again.', ToastAndroid.SHORT);
         }
     }
     return (
@@ -31,9 +37,9 @@ export default function Addkey({ setaddkey }) {
                     className='border border-black pl-1 rounded-lg mx- mb-2'
                     value={key}
                     placeholder='Enter key'
-                    onChange={(e) => {
-                        e.persist();
-                        setkey(e.nativeEvent.text);
+                    onChangeText={(text) => {
+                        setkey(text);
+                        setde(false);
                     }}
                 />
                 <View className='flex-row'>

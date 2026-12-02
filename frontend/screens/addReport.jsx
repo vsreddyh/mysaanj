@@ -11,9 +11,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 export default function NewReport({ navigation, route }) {
-    const { info } = route.params;
-    const [id, setid] = useState(info._id);
-    const [name, setname] = useState(info.name);
+    const { info } = route.params ?? {};
+    const [id, setid] = useState(info?._id);
+    const [name, setname] = useState(info?.name);
     const [base64, setbase64] = useState(null);
     const [loading, setloading] = useState(false);
 
@@ -47,47 +47,79 @@ export default function NewReport({ navigation, route }) {
     };
 
     const pickDocument = async () => {
-        let result;
         const options = {
             type: 'application/pdf',
             copyToCacheDirectory: false,
         };
 
+        let result;
         try {
             result = await DocumentPicker.getDocumentAsync(options);
             console.log(result);
         } catch (err) {
             console.error('Error picking document:', err);
+            ToastAndroid.showWithGravity(
+                'Could not open the document picker',
+                ToastAndroid.SHORT,
+                ToastAndroid.CENTER
+            );
+            return;
         }
 
         if (result.canceled === false) {
             const uri = result.assets[0].uri;
             try {
                 const base64String = await convertFileToBase64(uri);
+                if (!base64String) {
+                    throw new Error('Empty conversion result');
+                }
                 setbase64(base64String);
             } catch (err) {
                 console.error('Error converting file to Base64:', err);
+                ToastAndroid.showWithGravity(
+                    'Could not read the file. Try again',
+                    ToastAndroid.SHORT,
+                    ToastAndroid.CENTER
+                );
             }
         }
     };
     const submitreport = async () => {
-        setloading(true);
-        const response = await axios.post(
-            'http://192.168.43.1:3000/en/upload',
-            {
-                file: base64,
-                filename: 'Report',
-                patientId: id,
-                name: name,
-            }
-        );
-        setloading(false);
-        if (response.data.data === true) {
-            navigation.navigate('Patient', { info: info });
-        } else {
-            setbase64(null);
+        if (!id) {
             ToastAndroid.showWithGravity(
-                'Invalid File.Try again',
+                'No patient selected',
+                ToastAndroid.SHORT,
+                ToastAndroid.CENTER
+            );
+            return;
+        }
+        setloading(true);
+        try {
+            const response = await axios.post(
+                'http://192.168.43.1:3000/en/upload',
+                {
+                    file: base64,
+                    filename: 'Report',
+                    patientId: id,
+                    name: name,
+                }
+            );
+            setloading(false);
+            if (response.data?.data === true) {
+                navigation.navigate('Patient', { info: info });
+            } else {
+                setbase64(null);
+                ToastAndroid.showWithGravity(
+                    'Invalid File.Try again',
+                    ToastAndroid.SHORT,
+                    ToastAndroid.CENTER
+                );
+            }
+        } catch (error) {
+            console.error(error);
+            setloading(false);
+            ToastAndroid.showWithGravity(
+                'Upload failed. Try again',
                 ToastAndroid.SHORT,
                 ToastAndroid.CENTER
             );
