@@ -82,7 +82,12 @@ export default function PDF({ navigation, route }) {
                 style={styles.pdf}
             />
             ) : loadError ? (
-                <Text>{loadError}</Text>
+                <View className='items-center mt-4'>
+                    <Text>{loadError}</Text>
+                    <TouchableOpacity onPress={() => navigation.replace('Home')}>
+                        <Text className='text-blue-600 mt-2'>Go home</Text>
+                    </TouchableOpacity>
+                </View>
             ) : (
                 <BarIndicator size={80} count={7} color='rgb(0,102,255)' />
             )}

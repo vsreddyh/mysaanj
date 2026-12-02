@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { api } from './client';
 
 const HOME_BY_ROLE = { Caretaker: 'Caretaker', Doctor: 'Doctor' };
 
 // Bounce logged-out users to Home and wrong-role sessions to their own
-// flow. Returns false until the check passes - render nothing until then
-// so protected UI never flashes. Call unconditionally at the top of every
-// protected screen, then `if (!ready) return null;` after all hooks.
+// flow. Returns ready=false until the check passes - render nothing until
+// then so protected UI never flashes. Re-checks on every focus so a
+// back-navigation after logout/expiry re-redirects instead of showing
+// stale UI. Call unconditionally at the top of every protected screen,
+// then `if (!ready) return null;` after all hooks.
 export function useRequireSession(navigation, requiredRole) {
     const [ready, setReady] = useState(false);
+    const isFocused = useIsFocused();
     useEffect(() => {
+        if (!isFocused) {
+            return;
+        }
         async function check() {
             try {
                 const response = await api.get('/en/checksession');
@@ -35,6 +42,6 @@ export function useRequireSession(navigation, requiredRole) {
             }
         }
         check();
-    }, []);
+    }, [isFocused]);
     return ready;
 }

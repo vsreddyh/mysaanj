@@ -76,7 +76,10 @@ is the only public *data* route; the auth/session endpoints (`signup*`,
 
 A newly signed-up doctor sees an empty Doctor screen until a caretaker
 shares their home key: tap `+`, enter the key from the caretaker's sidebar
-(`Key:- ...`). Only then do `getreports` and reviews resolve.
+(`Key:- ...`). Only then do `getreports` and reviews resolve. Signup
+generates a random key for new homes; homes created before this change
+have none — set one manually in MongoDB for them or they can never be
+linked.
 
 > Device testing after this upgrade: `expo export` / `expo-doctor` only
 > validate JS. Before running on a device, do a clean native rebuild and a

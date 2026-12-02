@@ -27,7 +27,7 @@ export default function Dsidebar({
                     '/en/checksession'
                 );
                 if (!response1.data?.oldageid) {
-                    navigation.navigate('Home');
+                    navigation.replace('Home');
                     return;
                 }
                 setddetails(response1.data);
@@ -67,7 +67,7 @@ export default function Dsidebar({
                 '/en/deletesession'
             );
             if (response.data === true) {
-                navigation.navigate('Home');
+                navigation.replace('Home');
             } else {
                 ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
             }

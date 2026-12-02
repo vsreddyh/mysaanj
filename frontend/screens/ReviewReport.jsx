@@ -82,8 +82,8 @@ export default function ReviewReport({ navigation, route }) {
         return (
             <View className='flex-1 items-center justify-center'>
                 <Text>{loadError}</Text>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Text className='text-blue-600 mt-2'>Go back</Text>
+                <TouchableOpacity onPress={() => navigation.replace('Home')}>
+                    <Text className='text-blue-600 mt-2'>Go home</Text>
                 </TouchableOpacity>
             </View>
         );

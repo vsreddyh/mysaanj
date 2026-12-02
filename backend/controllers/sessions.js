@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { oldAgeHome, doctor } = require('../Schema.js');
 
 const SALT_ROUNDS = 10;
@@ -47,6 +48,9 @@ const signupcaretaker = async (req, res) => {
             password: hash,
             address,
             contact,
+            // Doctors link homes via this key (POST /en/addkey); without
+            // one the sidebar shows a blank key and linking can never match.
+            key: crypto.randomBytes(4).toString('hex').toUpperCase(),
             doctors: [],
             patients: [],
         }).save();
