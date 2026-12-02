@@ -5,7 +5,7 @@ import DiagonalRender from './screens/DiagonalRender';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Caretaker from './screens/Caretaker';
-import { NativeWindStyleSheet } from 'nativewind';
+import './global.css';
 import CreatePatient from './screens/CreatePatient';
 import Patient from './screens/Patient';
 import NewReport from './screens/addReport';
@@ -13,9 +13,6 @@ import Report from './screens/Report';
 import Doctor from './screens/Doctor';
 import ReviewReport from './screens/ReviewReport';
 import PDF from './components/Pdf';
-NativeWindStyleSheet.setOutput({
-    default: 'native',
-});
 export default function App() {
     const Stack = createNativeStackNavigator();
     const linking = {
@@ -54,7 +51,9 @@ export default function App() {
     });
     return (
         <NavigationContainer linking={linking}>
-            <StatusBar barStyle='light-content' backgroundColor='#000' />
+            {/* RN 0.87+ removed StatusBar backgroundColor/translucent (Android
+            is edge-to-edge now); barStyle still applies. */}
+        <StatusBar barStyle='light-content' />
             <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name='SplashScreen' component={DiagonalRender} />
                 <Stack.Screen
