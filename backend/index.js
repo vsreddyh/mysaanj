@@ -11,7 +11,10 @@ require('dotenv').config();
 const port = process.env.PORT||3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
-app.use(express.json());
+// Uploads arrive as base64 JSON, so the default 100 KB cap would 413 real
+// PDFs before they reach the route. Overridable via JSON_BODY_LIMIT.
+const jsonLimit = process.env.JSON_BODY_LIMIT || '20mb';
+app.use(express.json({ limit: jsonLimit }));
 const corsOrigins = (process.env.CORS_ORIGIN || '')
     .split(',')
     .map((origin) => origin.trim())
@@ -20,10 +23,9 @@ const corsOrigins = (process.env.CORS_ORIGIN || '')
 // CORS_ORIGIN set, browsers cannot use the API cross-origin (native
 // apps are unaffected by CORS). See README Backend URL.
 app.use(cors({ origin: corsOrigins.length > 0 ? corsOrigins : false, credentials: true }));
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(bodyParser.json({ limit: jsonLimit }));
+app.use(bodyParser.urlencoded({ limit: jsonLimit, extended: true }));
 const uri = process.env.MONGO_URL;
-mongoose.connect(uri);
 var store = new MongoDBStore({
     uri: uri,
     collection: 'mySessions',
@@ -56,6 +58,24 @@ app.get('/welcome', (req, res) => {
 });
 app.use('/en', approute);
 
-app.listen(port, () => {
-    console.log(`Example app listening at http://localhost:${port}`);
+// Map oversized bodies to a JSON 413 instead of the default HTML page.
+app.use((err, req, res, next) => {
+    if (err && (err.status === 413 || err.type === 'entity.too.large')) {
+        return res.status(413).json({ error: 'Payload too large' });
+    }
+    return next(err);
 });
+
+// Fail fast when Mongo is unreachable: every route borrows this single
+// shared connection (see getDb in controllers/LLM.js).
+mongoose
+    .connect(uri)
+    .then(() => {
+        app.listen(port, () => {
+            console.log(`Example app listening at http://localhost:${port}`);
+        });
+    })
+    .catch((error) => {
+        console.error('Failed to connect to MongoDB, exiting', error);
+        process.exit(1);
+    });
