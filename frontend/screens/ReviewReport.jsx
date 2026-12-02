@@ -51,7 +51,7 @@ export default function ReviewReport({ navigation, route }) {
             }
         }
         f1();
-    }, [ready]);
+    }, [ready, data]);
     async function review() {
         setshowwarnig(false);
         setSubmitError(null);

@@ -47,7 +47,7 @@ export default function PatientInfo({ navigation, info, ready }) {
             }
         }
         function1();
-    }, [ready, refreshing, isFocused]);
+    }, [ready, refreshing, isFocused, info]);
     return (
         <ScrollView
             contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}

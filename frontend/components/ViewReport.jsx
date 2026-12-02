@@ -35,7 +35,7 @@ export default function ViewReport({ navigation, route }) {
             }
         }
         f1();
-    }, [ready]);
+    }, [ready, data]);
     if (!ready) {
         return null;
     }

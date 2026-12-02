@@ -18,6 +18,10 @@ export default function NewReport({ navigation, route }) {
     const [name, setname] = useState(info?.name);
     const [base64, setbase64] = useState(null);
     const [loading, setloading] = useState(false);
+    useEffect(() => {
+        setid(info?._id);
+        setname(info?.name);
+    }, [info]);
 
     const convertFileToBase64 = async (uri) => {
         if (!uri) {
@@ -129,6 +133,16 @@ export default function NewReport({ navigation, route }) {
     };
     if (!ready) {
         return null;
+    }
+    if (!info) {
+        return (
+            <View className='flex-1 items-center justify-center'>
+                <Text>No patient selected.</Text>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                    <Text className='text-blue-600 mt-2'>Go back</Text>
+                </TouchableOpacity>
+            </View>
+        );
     }
     return (
         <View className='flex h-screen w-screen px-7 py-6'>

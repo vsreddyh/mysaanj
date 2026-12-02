@@ -68,7 +68,9 @@ native apps are unaffected by CORS. Note `SameSite=None` is rejected by
 browsers without `Secure`, so cross-site web login only works over HTTPS
 (`NODE_ENV=production`); on local plain `http`, use a same-origin setup
 (e.g. serve web from the backend host) or test on native. `GET /count`
-is the only public route; everything else under `/en` requires a session.
+is the only public *data* route; the auth/session endpoints (`signup*`,
+`login*`, `checksession`, `deletesession`) are public by design (see
+`route.js`) — everything else under `/en` requires a session.
 
 ### Doctor key flow
 
