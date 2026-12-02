@@ -36,6 +36,8 @@ app.use(
         resave: false,
         store: store,
         saveUninitialized: false,
+        // Renew the expiry on every authenticated response.
+        rolling: true,
         cookie: {
             httpOnly: true,
             secure: isProduction,
@@ -43,7 +45,6 @@ app.use(
             // explicit CORS_ORIGIN; default 'lax' only covers same-site.
             sameSite: process.env.COOKIE_SAMESITE || 'lax',
             maxAge: 14 * 24 * 60 * 60 * 1000, //14 days
-            rolling: true, //whenever session is modified it resets expirytime
         },
     })
 );

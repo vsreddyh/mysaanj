@@ -18,7 +18,7 @@ import PDF from './components/Pdf';
 export default function App() {
     const Stack = createNativeStackNavigator();
     const linking = {
-        prefixes: ['mysaanj://', 'exp://', 'localhost:8081'],
+        prefixes: ['mysaanj://', 'exp://', 'http://localhost:8081'],
         config: {
             screens: {
                 SplashScreen: '',

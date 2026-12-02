@@ -31,6 +31,9 @@ export default function Doctor({ navigation, route }) {
     const [loadError, setLoadError] = useState(null);
     const [addkey, setaddkey] = useState(false);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function getcurr() {
             try {
                 const response1 = await api.get(
@@ -44,7 +47,7 @@ export default function Doctor({ navigation, route }) {
             }
         }
         getcurr();
-    }, [isFocused, refreshing,setaddkey]);
+    }, [ready, isFocused, refreshing,setaddkey]);
     if (!ready) {
         return null;
     }

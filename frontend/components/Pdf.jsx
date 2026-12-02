@@ -18,6 +18,9 @@ export default function PDF({ navigation, route }) {
     const [pdf, setpdf] = useState(null);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function f1() {
             if (!fileId) {
                 setLoadError('No report selected.');
@@ -46,7 +49,7 @@ export default function PDF({ navigation, route }) {
             }
         }
         f1();
-    }, [fileId]);
+    }, [ready, fileId]);
     if (!ready) {
         return null;
     }

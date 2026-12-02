@@ -29,6 +29,9 @@ export default function Caretaker({ navigation, route }) {
     const [list, setlist] = useState(null);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function getcurr() {
             try {
                 const response1 = await api.get(
@@ -42,7 +45,7 @@ export default function Caretaker({ navigation, route }) {
             }
         }
         getcurr();
-    }, [isFocused, refreshing]);
+    }, [ready, isFocused, refreshing]);
     if (!ready) {
         return null;
     }

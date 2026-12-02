@@ -9,6 +9,9 @@ export default function Patient({navigation,route}){
     const ready = useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
     const {info} = route.params ?? {}
+    if (!ready) {
+        return null;
+    }
     if (!info) {
         return (
             <View className='flex-1 items-center justify-center'>
@@ -34,7 +37,7 @@ export default function Patient({navigation,route}){
                 navigation={navigation}
                 info={info}
             />
-            <PatientInfo navigation={navigation} info={info}/>
+            <PatientInfo navigation={navigation} info={info} ready={ready}/>
         </DrawerLayoutAndroid>
     )
 }

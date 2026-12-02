@@ -26,10 +26,12 @@ Expo app ──► Express /en/* ──┬──► MongoDB (patients, reports, 
   few-shot prompt → JSON health params; (2) patient context → analysis,
   precautions, severity, specialist. Reports land in `patient.unverifiedreports`;
   `reviewreport` moves them to verified on doctor sign-off.
-- 12-screen native-stack navigator (`frontend/App.js`): Splash, Home, Login,
-  Signup, Caretaker, CreatePatient, Patient, NewReport, Doctor, Report,
-  ReviewReport, PDF view. Protected screens redirect logged-out users to
-  Home via `useRequireSession`.
+- 12-screen native-stack navigator (`frontend/App.js`, names as registered):
+  `SplashScreen`, `Home`, `Login`, `Signup`, `Caretaker`, `CreatePatient`,
+  `Patient`, `NewReport`, `Doctor`, `Report`, `DReport` (review),
+  `Pdf`. Protected screens redirect logged-out users to Home via
+  `useRequireSession` (deep links to them without params/session land on
+  Home or an error view, never a blank screen).
 
 ## Setup
 
@@ -62,8 +64,11 @@ if you find one, that is a bug.
 
 Browser cross-origin use additionally needs the backend's `CORS_ORIGIN`
 (allowlist) and matching `COOKIE_SAMESITE` (see `backend/.env.example`);
-native apps are unaffected by CORS. `GET /count` is the only public route;
-everything else under `/en` requires a session.
+native apps are unaffected by CORS. Note `SameSite=None` is rejected by
+browsers without `Secure`, so cross-site web login only works over HTTPS
+(`NODE_ENV=production`); on local plain `http`, use a same-origin setup
+(e.g. serve web from the backend host) or test on native. `GET /count`
+is the only public route; everything else under `/en` requires a session.
 
 ### Doctor key flow
 

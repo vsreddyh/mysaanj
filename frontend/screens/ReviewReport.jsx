@@ -24,6 +24,9 @@ export default function ReviewReport({ navigation, route }) {
     const [submitError, setSubmitError] = useState(null);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function f1() {
             if (!data) {
                 setLoadError('No report selected.');
@@ -48,7 +51,7 @@ export default function ReviewReport({ navigation, route }) {
             }
         }
         f1();
-    }, []);
+    }, [ready]);
     async function review() {
         setshowwarnig(false);
         setSubmitError(null);
@@ -71,6 +74,9 @@ export default function ReviewReport({ navigation, route }) {
             console.error(error);
             setSubmitError('Could not submit the review. Try again.');
         }
+    }
+    if (!ready) {
+        return null;
     }
     if (loadError) {
         return (

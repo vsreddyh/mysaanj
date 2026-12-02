@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { View, Text, Image, ScrollView, TouchableOpacity } from 'react-native';
 import ReportCard from './ReportCard';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 export default function ViewReport({ navigation, route }) {
+    const ready = useRequireSession(navigation);
     const { data } = route.params ?? {};
     const [patient, setpatient] = useState(null);
     const [DOB, setDOB] = useState(null);
@@ -11,6 +13,9 @@ export default function ViewReport({ navigation, route }) {
     const [showpossiblediseases, setshowpossiblediseases] = useState(false);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function f1() {
             if (!data) {
                 setLoadError('No report selected.');
@@ -30,7 +35,10 @@ export default function ViewReport({ navigation, route }) {
             }
         }
         f1();
-    }, []);
+    }, [ready]);
+    if (!ready) {
+        return null;
+    }
     if (loadError) {
         return (
             <View className='flex-1 items-center justify-center'>

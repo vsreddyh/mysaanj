@@ -190,8 +190,13 @@ const checksession = (req, res) => {
     }
 };
 const deletesession = (req, res) => {
-    req.session.destroy();
-    res.json(true);
+    req.session.destroy((err) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ error: 'Logout failed' });
+        }
+        res.json(true);
+    });
 };
 module.exports = {
     signupcaretaker,
