@@ -51,7 +51,9 @@ export default function App() {
     });
     return (
         <NavigationContainer linking={linking}>
-            <StatusBar barStyle='light-content' backgroundColor='#000' />
+            {/* RN 0.87+ removed StatusBar backgroundColor/translucent (Android
+            is edge-to-edge now); barStyle still applies. */}
+        <StatusBar barStyle='light-content' />
             <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name='SplashScreen' component={DiagonalRender} />
                 <Stack.Screen

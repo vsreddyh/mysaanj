@@ -30,6 +30,10 @@ Expo app ──► Express /en/* ──┬──► MongoDB (patients, reports, 
 
 ## Setup
 
+Requires Node 22.13+ (`node --version`). The frontend (Expo 58) needs
+`^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0`; the backend needs
+`^20.19.0 || >=22.3.0` (see `engines` in each `package.json`).
+
 ```bash
 # Backend
 cd backend && npm install
@@ -39,6 +43,13 @@ npm start
 # Frontend (point Home.jsx at your backend host first — default is a hardcoded LAN IP)
 cd frontend && npm install && npx expo start
 ```
+
+> Device testing after this upgrade: `expo export` / `expo-doctor` only
+> validate JS. Before running on a device, do a clean native rebuild and a
+> fresh dev build, then start with a cleared cache:
+> `npx expo prebuild --clean`, rebuild the dev client, `npx expo start -c`.
+> A stale dev client or cached bundle fails at runtime even when the checks
+> above pass.
 
 Required env vars (see `backend/.env.example`):
 
