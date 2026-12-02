@@ -37,7 +37,6 @@ export default function ReportCard({ navigation, reportid }) {
         );
     }
     return (
-    return (
         data && (
             <TouchableOpacity
                 className='w-full h-fit bg-zinc-300 flex py-4 rounded-2xl'
