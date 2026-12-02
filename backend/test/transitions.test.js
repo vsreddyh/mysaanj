@@ -154,3 +154,30 @@ test('reviewreport moves report once and updates the note', async () => {
     });
     assert.equal(unknown.status, 404);
 });
+
+test('fresh reports (even legacy ones without doctorNotes) show in getreports', async () => {
+    // New-style doc created without an explicit note, like the LLM pipeline.
+    const home = await oldAgeHome.findOne({ email: 'home@example.com' });
+    const fresh = await new report({
+        patient: 'Pat',
+        patientId: (await patient.findOne({ name: 'Pat' }))._id,
+        oldAgeHomeId: home._id,
+    }).save();
+    // Legacy doc with the field entirely missing (pre-default).
+    const legacyId = new mongoose.Types.ObjectId();
+    await report.collection.insertOne({
+        _id: legacyId,
+        patient: 'Pat',
+        patientId: (await patient.findOne({ name: 'Pat' }))._id,
+        oldAgeHomeId: home._id,
+    });
+    const list = await get('/en/getreports');
+    assert.equal(list.status, 200);
+    const ids = list.json.map((r) => String(r._id));
+    assert.ok(ids.includes(String(fresh._id)), 'fresh report visible');
+    assert.ok(ids.includes(String(legacyId)), 'legacy report visible');
+    assert.ok(
+        list.json.every((r) => typeof r.disclaimer === 'string'),
+        'disclaimer attached'
+    );
+});

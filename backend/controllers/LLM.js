@@ -339,6 +339,7 @@ const uploadpdf = async (req, res) => {
                     file: fileId,
                     valuesFromReport: extractedValues,
                     dateOfReport: parseReportDate(reportDate),
+                    doctorNotes: '',
                 }).save();
                 const listofreports = patientDetails.unverifiedreports || [];
                 listofreports.push(created._id);

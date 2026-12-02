@@ -46,7 +46,12 @@ const getReports = async (req, res) => {
     try {
         const homeIds = await accessibleHomeObjectIds(req.session);
         const reports = await report
-            .find({ oldAgeHomeId: { $in: homeIds }, doctorNotes: '' })
+            .find({
+                oldAgeHomeId: { $in: homeIds },
+                // New reports may predate the '' default (missing field),
+                // which { $eq: '' } would not match.
+                doctorNotes: { $in: ['', null] },
+            })
             .sort({ dateOfReport: -1 })
             .select('patient severity dateOfReport oldAgeHomeName patientId')
             .lean();
