@@ -6,6 +6,7 @@ const bodyParser = require('body-parser');
 const approute = require('./route');
 const session = require('express-session');
 var MongoDBStore = require('connect-mongodb-session')(session);
+const { logError } = require('./logger');
 require('dotenv').config();
 
 const port = process.env.PORT||3000;
@@ -58,12 +59,25 @@ app.get('/welcome', (req, res) => {
 });
 app.use('/en', approute);
 
-// Map oversized bodies to a JSON 413 instead of the default HTML page.
+// Central error handler: JSON 413s for oversized bodies; coded errors keep
+// their status and public message; everything else is a generic 500.
+// Logging is structured and PII-free (see logger.js) - never log req.body.
 app.use((err, req, res, next) => {
     if (err && (err.status === 413 || err.type === 'entity.too.large')) {
         return res.status(413).json({ error: 'Payload too large' });
     }
-    return next(err);
+    logError(req, err);
+    if (err && Number.isInteger(err.statusCode)) {
+        if (err.statusCode >= 500) {
+            return res.status(err.statusCode).json({
+                error: err.publicMessage || 'Internal server error',
+            });
+        }
+        return res
+            .status(err.statusCode)
+            .json({ error: err.publicMessage || 'Request failed' });
+    }
+    return res.status(500).json({ error: 'Internal server error' });
 });
 
 // Fail fast when Mongo is unreachable: every route borrows this single

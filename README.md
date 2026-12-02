@@ -88,6 +88,20 @@ linked.
 > A stale dev client or cached bundle fails at runtime even when the checks
 > above pass.
 
+### API hardening
+
+- Routes that take user input validate it (`backend/validate.js`, 400
+  with field names only — values are never echoed). Paramless reads
+  (`/count`, `/getreports`, `/getpatients`) and the auth/session
+  endpoints (already field-checked in `sessions.js`) carry no validator.
+- Auth + upload are rate-limited (in-memory store, single instance).
+- Errors are logged as `{ts, method, path, name, code, statusCode}` — never
+  messages or bodies, since driver messages can embed field values.
+- `phone` and home `contact` are stored as strings (Number drops
+  leading zeros at signup); pre-existing numeric values still read fine.
+  Patient phone comes from the home's contact (the form has no phone
+  field); client-sent `phone` is not consumed.
+
 Required env vars (see `backend/.env.example`):
 
 - `MONGO_URL` — MongoDB URI used by Mongoose and GridFS/report storage.

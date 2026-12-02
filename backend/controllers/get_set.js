@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { report, patient, oldAgeHome, doctor } = require('../Schema.js');
+const { logError } = require('../logger.js');
 const {
     accessibleHomeIds,
     accessibleHomeObjectIds,
@@ -18,7 +19,7 @@ const getReport = async (req, res) => {
         }
         res.json(reportInfo);
     } catch (error) {
-        console.log(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve reports' });
     }
 };
@@ -31,7 +32,7 @@ const count = async (req, res) => {
         const rcount = await report.countDocuments();
         res.json({ pcount, ccount, dcount, rcount });
     } catch (error) {
-        console.log(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve reports' });
     }
 };
@@ -45,7 +46,7 @@ const getReports = async (req, res) => {
             .select('patient severity dateOfReport oldAgeHomeName patientId');
         res.json(reports);
     } catch (error) {
-        console.log(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve reports' });
     }
 };
@@ -61,7 +62,11 @@ const setPatient = async (req, res) => {
         }
 
         const info = req.body;
-        info.DOB = new Date(info.DOB);
+        const dob = new Date(info.DOB);
+        if (Number.isNaN(dob.getTime())) {
+            return res.status(400).json({ error: 'Invalid DOB' });
+        }
+        info.DOB = dob;
         let newpatient = new patient({
             name: info.name,
             DOB: info.DOB,
@@ -69,7 +74,10 @@ const setPatient = async (req, res) => {
             Medications: info.Medications,
             bloodGroup: info.bloodGroup,
             gender: info.gender,
-            phone: oldAgeHomeInfo.contact,
+            phone:
+                oldAgeHomeInfo.contact != null
+                    ? String(oldAgeHomeInfo.contact)
+                    : undefined,
             weight: info.weight,
         });
         newpatient = await newpatient.save();
@@ -77,7 +85,7 @@ const setPatient = async (req, res) => {
         await oldAgeHomeInfo.save();
         res.json(newpatient._id);
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to create patient' });
     }
 };
@@ -90,7 +98,7 @@ const getPatient = async (req, res) => {
         }
         res.json(access.patient);
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve patient' });
     }
 };
@@ -106,7 +114,7 @@ const getPatientCard = async (req, res) => {
             .select('name DOB gender bloodGroup verifiedreports unverifiedreports');
         res.json(patientInfo);
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve patient' });
     }
 };
@@ -120,7 +128,7 @@ const getPatients = async (req, res) => {
         const patientIds = uniqueIds(homes.flatMap((home) => home.patients || []));
         res.json(patientIds.map((id) => new mongoose.Types.ObjectId(id)));
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to retrieve patients' });
     }
 };
@@ -143,7 +151,7 @@ const getOldageHomeInfo = async (req, res) => {
         }
         res.json(oldAgeHomeDetails);
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({
             error: 'Failed to retrieve old age home details',
         });
@@ -179,7 +187,7 @@ const getDoctorInfo = async (req, res) => {
         }
         res.json(DoctorDetails);
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({
             error: 'Failed to retrieve old age home details',
         });
@@ -219,6 +227,7 @@ const addkey = async (req, res) => {
         }
         res.json('success');
     } catch (error) {
+        logError(req, error);
         res.status(500).json({
             error: 'Failed to add key',
         });
@@ -279,7 +288,7 @@ const deletekey = async (req, res) => {
 
         res.json('done');
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to remove key' });
     }
 };
@@ -321,7 +330,7 @@ const reviewreport = async (req, res) => {
 
         res.json('reviewed');
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         res.status(500).json({ error: 'Failed to review report' });
     }
 };
