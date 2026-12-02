@@ -25,6 +25,10 @@ export default function Dsidebar({
                 const response1 = await axios.get(
                     'http://192.168.43.1:3000/en/checksession'
                 );
+                if (!response1.data?.oldageid) {
+                    navigation.navigate('Home');
+                    return;
+                }
                 setddetails(response1.data);
                 const response = await axios.get(
                     `http://192.168.43.1:3000/en/getdoctorinfo?id=${response1.data.oldageid}`

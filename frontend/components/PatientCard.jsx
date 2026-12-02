@@ -5,6 +5,7 @@ export default function PatientCard({ patientinfo, navigation }) {
     const [totinfo, settotinfo] = useState(null);
     const [age, setage] = useState(null);
     const [a, seta] = useState(new Date());
+    const [loadError, setLoadError] = useState(false);
     useEffect(() => {
         async function x() {
             try {
@@ -16,10 +17,18 @@ export default function PatientCard({ patientinfo, navigation }) {
                 setage(a.getFullYear() - f.getFullYear());
             } catch (error) {
                 console.log(error);
+                setLoadError(true);
             }
         }
         x();
     }, []);
+    if (loadError) {
+        return (
+            <View className='flex justify-around mt-2 items-center bg-zinc-300 rounded-3xl w-[85%] h-fit py-4'>
+                <Text className='text-xs'>Failed to load patient.</Text>
+            </View>
+        );
+    }
     return (
         totinfo && (
             <TouchableOpacity

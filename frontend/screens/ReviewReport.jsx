@@ -48,6 +48,8 @@ export default function ReviewReport({ navigation, route }) {
         f1();
     }, []);
     async function review() {
+        setshowwarnig(false);
+        setSubmitError(null);
         if (note.trim() === '') {
             setshowwarnig(true);
             return;
@@ -186,6 +188,7 @@ export default function ReviewReport({ navigation, route }) {
                         onChangeText={(text) => {
                             setnote(text);
                             setshowwarnig(false);
+                            setSubmitError(null);
                         }}
                     />
                 </View>

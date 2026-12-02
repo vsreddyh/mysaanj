@@ -4,6 +4,7 @@ import axios from 'axios';
 export default function ReportCard({ navigation, reportid }) {
     const [data, setdata] = useState(null);
     const [date, setdate] = useState(null);
+    const [loadError, setLoadError] = useState(false);
     useEffect(() => {
         async function f1(reportid) {
             try {
@@ -23,10 +24,19 @@ export default function ReportCard({ navigation, reportid }) {
             setdate(formatDate(response.data.dateOfReport));
             } catch (error) {
                 console.log(error);
+                setLoadError(true);
             }
         }
         f1(reportid);
     }, []);
+    if (loadError) {
+        return (
+            <View className='w-full h-fit bg-zinc-300 flex py-4 rounded-2xl items-center'>
+                <Text>Failed to load report.</Text>
+            </View>
+        );
+    }
+    return (
     return (
         data && (
             <TouchableOpacity

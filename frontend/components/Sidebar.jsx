@@ -22,6 +22,10 @@ export default function CSidebar({ drawer, navigation,
                 const response1 = await axios.get(
                     'http://192.168.43.1:3000/en/checksession'
                 );
+                if (!response1.data?.oldageid) {
+                    navigation.navigate('Home');
+                    return;
+                }
                 setcdetails(response1.data);
                 const response = await axios.get(
                     `http://192.168.43.1:3000/en/getoldagehomeinfo?id=${response1.data.oldageid}`
