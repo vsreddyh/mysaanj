@@ -1,22 +1,49 @@
 const mongoose = require('mongoose');
-const express = require('express');
-const fs = require('fs');
 const { report, patient } = require('../Schema.js');
 const { findAccessiblePatient, accessibleHomeIds } = require('./access');
-const { MongoClient, ObjectId, GridFSBucket } = require('mongodb');
+const { GridFSBucket } = require('mongodb');
 const { PDFParse } = require('pdf-parse');
-const multer = require('multer');
-const app = express();
-const axios = require('axios');
-const Grid = require('gridfs-stream');
-const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
 const {
     GoogleGenerativeAI,
     HarmCategory,
     HarmBlockThreshold,
 } = require('@google/generative-ai');
-const { GoogleAIFileManager } = require("@google/generative-ai/server");
+
+// Current stable flash model (was gemini-1.5-flash). Pinned, not the
+// -latest alias, so model swaps never happen silently under this pipeline.
+const GEMINI_MODEL = 'gemini-3.8-flash';
+
+// The server holds one shared mongoose connection (see index.js); every
+// handler below borrows it instead of opening per-request clients.
+const getDb = () => {
+    if (!mongoose.connection || mongoose.connection.readyState !== 1) {
+        throw new Error('MongoDB connection not established.');
+    }
+    return mongoose.connection.db;
+};
+
+// Model replies come wrapped in ```json fences. Extract the first {...}
+// instead of chained replaces so junk around it cannot break the parse.
+const extractJson = (text) => {
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) {
+        throw new Error('No JSON object in model reply');
+    }
+    return JSON.parse(text.slice(start, end + 1));
+};
+
+// Report dates arrive as DD/MM/YYYY; fall back to now when unparseable.
+const parseReportDate = (value) => {
+    if (typeof value === 'string') {
+        const m = value.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (m) {
+            const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+            if (!Number.isNaN(d.getTime())) return d;
+        }
+    }
+    return new Date();
+};
 const safety_settings = [
     {
         category: HarmCategory.HARM_CATEGORY_HARASSMENT,
@@ -38,17 +65,8 @@ const safety_settings = [
 
 const uploadpdf = async (req, res) => {
     console.log('working');
-    const mongoURI = process.env.MONGO_URL;
-    const databaseName = 'Saanjh';
-    const client = new MongoClient(mongoURI);
-    let db;
-    client.connect();
-    db = client.db(databaseName);
-    const fileManager = new GoogleAIFileManager();
     try {
-        if (!db) {
-            throw new Error('MongoDB connection not established.');
-        }
+        const db = getDb();
         const { file, filename, patientId } = req.body;
 
         if (!file || !filename) {
@@ -70,17 +88,23 @@ const uploadpdf = async (req, res) => {
             const uploadStream = bucket.openUploadStream(name);
             const fileId = uploadStream.id;
             let parsed;
-
-            const pdfParser = new PDFParse({ data: buffer });
-            const pdfResult = await pdfParser.getText();
-            parsed = pdfResult.text;
-            await pdfParser.destroy();
+            try {
+                const pdfParser = new PDFParse({ data: buffer });
+                const pdfResult = await pdfParser.getText();
+                parsed = pdfResult.text;
+                await pdfParser.destroy();
+            } catch (pdfError) {
+                pdfError.statusCode = 422;
+                pdfError.publicMessage =
+                    'Could not extract text from the PDF';
+                throw pdfError;
+            }
             async function function1(parsed) {
                 const apiKey = process.env.GEMINI_API_KEY;
                 const genAI = new GoogleGenerativeAI(apiKey);
 
                 const model = genAI.getGenerativeModel({
-                    model: 'gemini-1.5-flash',
+                    model: GEMINI_MODEL,
                     systemInstruction:
                         'If input is not related to medical diagnosis must respond with only {\n"medicalQuery":"no"\n}',
                 });
@@ -132,13 +156,16 @@ const uploadpdf = async (req, res) => {
                     'the below information will provide you a data of test report file , fetch the parameters as json object and If data is not related to medical diagnosis must respond with only {\n"medicalQuery":"no"\n} \n' +
                         parsed
                 );
-                matter = result.response.text();
-                matter = matter
-                    .replace('json', '')
-                    .replace('```', '')
-                    .replace('```', '')
-                    .replace('\n', '');
-                const jsonObject = JSON.parse(matter);
+                const matter = result.response.text();
+                let jsonObject;
+                try {
+                    jsonObject = extractJson(matter);
+                } catch (parseError) {
+                    parseError.statusCode = 422;
+                    parseError.publicMessage =
+                        'Could not parse report data from the document';
+                    throw parseError;
+                }
                 if (jsonObject['medicalQuery'] == 'no') {
                     return false;
                 }
@@ -190,7 +217,7 @@ const uploadpdf = async (req, res) => {
             const apiKey = process.env.GEMINI_API_KEY;
             const genAI = new GoogleGenerativeAI(apiKey);
             const model = genAI.getGenerativeModel({
-                model: 'gemini-1.5-flash',
+                model: GEMINI_MODEL,
                 systemInstruction:
                     'you are a medical reports analyzer which analyze the reports and give output in a specific format where the  Keys are summary of analysis, Date of report , Precautions, Possible disease risks, severity rating out of 10, which specialist(one or less) is needed. the format of output should be in:  Short-Analysis:String,Precautions:Array,Possible-disease risks:Array,Severity:int,specialist:String as json format\n',
             });
@@ -231,14 +258,15 @@ const uploadpdf = async (req, res) => {
             });
             const valuej = JSON.stringify(jsonObject);
             const result = await chatSession.sendMessage(valuej);
-            let analysisResult = result.response.text();
-            analysisResult = analysisResult
-                .replace('json', '')
-                .replace('```', '')
-                .replace('```', '')
-                .replace('\n', '');
-
-            const analysisjson = JSON.parse(analysisResult);
+            let analysisjson;
+            try {
+                analysisjson = extractJson(result.response.text());
+            } catch (parseError) {
+                parseError.statusCode = 502;
+                parseError.publicMessage =
+                    'Report analysis failed to produce valid output';
+                throw parseError;
+            }
             const a = await report.findOne({ _id: id });
             a.precautions = analysisjson['Precautions'];
             a.summary = analysisjson['Short-Analysis'];
@@ -250,29 +278,42 @@ const uploadpdf = async (req, res) => {
             a.oldAgeHomeId = home._id;
             a.oldAgeHomeName = home.name;
             a.file = fileId;
-            a.dateOfReport = new Date();
+            a.valuesFromReport = jsonObject;
+            a.dateOfReport = parseReportDate(jsonObject.date);
             await a.save();
             return true;
         }
-        const analysis_response = await function2(
-            fileId,
-            jsonObject,
-            patientId,
-            patientName,
-            home
-        );
+        let analysis_response;
+        try {
+            analysis_response = await function2(
+                fileId,
+                jsonObject,
+                patientId,
+                patientName,
+                home
+            );
+        } catch (analysisError) {
+            // The file is already in GridFS with no report pointing at it -
+            // remove it instead of orphaning it.
+            await new GridFSBucket(db)
+                .delete(fileId)
+                .catch(() => {});
+            throw analysisError;
+        }
         console.log('analysis_response ', analysis_response);
         return res.json({ data: true });
     } catch (error) {
         console.error(error);
+        if (error.statusCode) {
+            return res
+                .status(error.statusCode)
+                .json({ error: error.publicMessage || 'Request failed' });
+        }
         res.status(500).json({ error: 'Failed to save pdf details' });
     }
 };
 
 const pdfid = async (req, res) => {
-    const mongoURI = process.env.MONGO_URL;
-    const databaseName = 'Saanjh';
-    let client;
     try {
         if (!mongoose.Types.ObjectId.isValid(req.query.id)) {
             return res.status(404).send('Not found');
@@ -290,15 +331,9 @@ const pdfid = async (req, res) => {
             return res.status(404).send('Not found');
         }
 
-        client = new MongoClient(mongoURI);
-        await client.connect();
-        const db = client.db(databaseName);
-        const gfs = new GridFSBucket(db, { bucketName: 'fs' });
+        const gfs = new GridFSBucket(getDb(), { bucketName: 'fs' });
 
         res.set('Content-Type', 'application/pdf');
-        res.on('close', () => {
-            client.close().catch(() => {});
-        });
 
         const readStream = gfs.openDownloadStream(fileId);
         readStream.on('error', (error) => {
@@ -309,7 +344,6 @@ const pdfid = async (req, res) => {
         readStream.pipe(res);
     } catch (err) {
         console.error(err);
-        if (client) await client.close().catch(() => {});
         if (!res.headersSent) return res.status(500).send('Internal server error');
         res.end();
     }
