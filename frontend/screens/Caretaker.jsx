@@ -13,7 +13,9 @@ import CSidebar from '../components/Sidebar';
 const { width, height } = Dimensions.get('window');
 import { useIsFocused } from '@react-navigation/native';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 export default function Caretaker({ navigation, route }) {
+    const ready = useRequireSession(navigation, 'Caretaker');
     const [refreshing, setRefreshing] = useState(false);
 
     const onRefresh = useCallback(() => {
@@ -27,6 +29,9 @@ export default function Caretaker({ navigation, route }) {
     const [list, setlist] = useState(null);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function getcurr() {
             try {
                 const response1 = await api.get(
@@ -40,7 +45,10 @@ export default function Caretaker({ navigation, route }) {
             }
         }
         getcurr();
-    }, [isFocused, refreshing]);
+    }, [ready, isFocused, refreshing]);
+    if (!ready) {
+        return null;
+    }
     return (
         <DrawerLayoutAndroid
             ref={drawer}

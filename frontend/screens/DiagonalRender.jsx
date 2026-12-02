@@ -53,7 +53,7 @@ function DiagonalRender({ navigation }) {
         async function start() {
             await find();
             zoomIn.start(() => {
-                navigation.navigate(usrdata.type);
+                navigation.replace(usrdata.type);
             });
         }
         start();

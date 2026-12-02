@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const {getReport, getReports, getPatient,getPatientCard,addkey,deletekey, setPatient, getPatients, getOldageHomeInfo,getDoctorInfo, count, reviewreport} = require('./controllers/get_set')
-const {logincaretaker,logindoctor, checksession,deletesession} = require('./controllers/sessions')
+const {signupcaretaker, signupdoctor, logincaretaker,logindoctor, checksession,deletesession} = require('./controllers/sessions')
 const {uploadpdf,pdfid} = require('./controllers/LLM')
 
 const requireSession = (req, res, next) => {
@@ -15,6 +15,8 @@ router.get('/count', count)
 
 // Session endpoints are unauthenticated by design; everything below them
 // requires a live session and is scoped to that session's old-age home(s).
+router.post('/signupcaretaker', signupcaretaker)
+router.post('/signupdoctor', signupdoctor)
 router.post('/logincaretaker', logincaretaker)
 router.post('/logindoctor', logindoctor)
 router.get('/checksession', checksession)
@@ -31,7 +33,6 @@ router.get('/getpatients', getPatients)
 router.get('/getoldagehomeinfo', getOldageHomeInfo)
 router.get('/getdoctorinfo', getDoctorInfo)
 router.post('/upload', uploadpdf)
-router.get('/count', count)
 router.post('/addkey',addkey)
 router.post('/deletekey',deletekey)
 router.post('/reviewreport',reviewreport)

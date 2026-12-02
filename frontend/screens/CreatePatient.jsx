@@ -4,9 +4,11 @@ import Searchbar2 from '../components/Searchbar2';
 import CSidebar from '../components/Sidebar';
 import PatientForm from '../components/PatientForm';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 const { width, height } = Dimensions.get('window');
 
 export default function CreatePatient({ navigation }) {
+    const ready = useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
     const [save, setsave] = useState(false);
     const [ok, setok] = useState(false);
@@ -53,6 +55,9 @@ export default function CreatePatient({ navigation }) {
                 });
         }
     }, [save, ok]);
+    if (!ready) {
+        return null;
+    }
     return (
         <DrawerLayoutAndroid
             ref={drawer}

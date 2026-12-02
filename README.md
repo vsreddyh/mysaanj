@@ -5,11 +5,11 @@ caretakers create patients and upload lab-report PDFs; the backend extracts
 health parameters with Gemini and generates summary, precautions, severity
 (0–10), and specialist suggestions; doctors review and verify reports.
 
-> Status: working prototype, last touched Aug 2024. Demo logins use fixed
-> sessions in `backend/controllers/sessions.js`; they are disabled unless
-> `DEMO_LOGIN=1` (or `NODE_ENV` is not `production`), and every data route is
-> session-scoped to the caller's old-age home. There is still no real identity
-> provider — do not expose publicly without implementing one.
+> Status: working prototype. Authentication is email + bcrypt-hashed
+> password (caretaker and doctor signup/login under `/en`); every data
+> route is session-scoped to the caller's old-age home. There is still no
+> third-party identity provider — do not expose publicly without hardening
+> (rate limits, HTTPS, secret rotation).
 
 ## Architecture
 
@@ -19,14 +19,19 @@ Expo app ──► Express /en/* ──┬──► MongoDB (patients, reports, 
                               └──► Gemini 1.5-flash (parameter extraction + analysis)
 ```
 
-- 18 endpoints under `/en` (`backend/route.js`): report CRUD, `POST /upload`,
-  `POST /reviewreport`, sessions, `GET /getpdf`, `GET /count`.
+- 20 endpoints under `/en` (`backend/route.js`): auth (signup/login ×2),
+  report CRUD, `POST /upload`, `POST /reviewreport`, sessions,
+  `GET /getpdf`, public `GET /count`.
 - Two-stage LLM pipeline (`backend/controllers/LLM.js`): (1) `pdf-parse` →
   few-shot prompt → JSON health params; (2) patient context → analysis,
   precautions, severity, specialist. Reports land in `patient.unverifiedreports`;
   `reviewreport` moves them to verified on doctor sign-off.
-- 11-screen native-stack navigator (`frontend/App.js`): Splash, Home, Caretaker,
-  CreatePatient, Patient, NewReport, Doctor, Report, ReviewReport, PDF view.
+- 12-screen native-stack navigator (`frontend/App.js`, names as registered):
+  `SplashScreen`, `Home`, `Login`, `Signup`, `Caretaker`, `CreatePatient`,
+  `Patient`, `NewReport`, `Doctor`, `Report`, `DReport` (review),
+  `Pdf`. Protected screens redirect logged-out users to Home via
+  `useRequireSession` (deep links to them without params/session land on
+  Home or an error view, never a blank screen).
 
 ## Setup
 
@@ -47,7 +52,8 @@ cd frontend && npm install && npx expo start
 ### Backend URL
 
 The app talks to the backend through one central client
-(`frontend/api/client.js`, an axios instance). Its base URL comes from
+(`frontend/api/client.js`, an axios instance with `withCredentials`, so the
+session cookie is sent on web too). Its base URL comes from
 `expo.extra.apiBaseUrl` in `frontend/app.json` (default
 `http://localhost:3000`, which reaches a same-host backend only from the
 iOS simulator or web). For an Android emulator use `http://10.0.2.2:3000`
@@ -55,6 +61,25 @@ iOS simulator or web). For an Android emulator use `http://10.0.2.2:3000`
 to your machine's LAN IP, e.g. `"apiBaseUrl": "http://192.168.1.5:3000"`,
 then restart with `npx expo start -c`. No screen hardcodes a host anymore —
 if you find one, that is a bug.
+
+Browser cross-origin use additionally needs the backend's `CORS_ORIGIN`
+(allowlist) and matching `COOKIE_SAMESITE` (see `backend/.env.example`);
+native apps are unaffected by CORS. Note `SameSite=None` is rejected by
+browsers without `Secure`, so cross-site web login only works over HTTPS
+(`NODE_ENV=production`); on local plain `http`, use a same-origin setup
+(e.g. serve web from the backend host) or test on native. `GET /count`
+is the only public *data* route; the auth/session endpoints (`signup*`,
+`login*`, `checksession`, `deletesession`) are public by design (see
+`route.js`) — everything else under `/en` requires a session.
+
+### Doctor key flow
+
+A newly signed-up doctor sees an empty Doctor screen until a caretaker
+shares their home key: tap `+`, enter the key from the caretaker's sidebar
+(`Key:- ...`). Only then do `getreports` and reviews resolve. Signup
+generates a random key for new homes; homes created before this change
+have none — set one manually in MongoDB for them or they can never be
+linked.
 
 > Device testing after this upgrade: `expo export` / `expo-doctor` only
 > validate JS. Before running on a device, do a clean native rebuild and a
@@ -68,7 +93,5 @@ Required env vars (see `backend/.env.example`):
 - `MONGO_URL` — MongoDB URI used by Mongoose and GridFS/report storage.
 - `GEMINI_API_KEY` — Google Gemini API key.
 - `SESSION_KEY` — random secret for signing session cookies.
-- `DEMO_LOGIN` — set to `1` to enable the prototype caretaker/doctor logins
-  locally. Leave unset in production so those endpoints return 503.
 
 `vercel.json` targets Vercel Node for the backend.

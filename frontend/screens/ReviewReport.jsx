@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import ReportCard from '../components/ReportCard.jsx';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 export default function ReviewReport({ navigation, route }) {
+    const ready = useRequireSession(navigation, 'Doctor');
     const { data } = route.params ?? {};
     const [patient, setpatient] = useState(true);
     const [DOB, setDOB] = useState(null);
@@ -22,6 +24,9 @@ export default function ReviewReport({ navigation, route }) {
     const [submitError, setSubmitError] = useState(null);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function f1() {
             if (!data) {
                 setLoadError('No report selected.');
@@ -46,7 +51,7 @@ export default function ReviewReport({ navigation, route }) {
             }
         }
         f1();
-    }, []);
+    }, [ready, data]);
     async function review() {
         setshowwarnig(false);
         setSubmitError(null);
@@ -70,15 +75,21 @@ export default function ReviewReport({ navigation, route }) {
             setSubmitError('Could not submit the review. Try again.');
         }
     }
+    if (!ready) {
+        return null;
+    }
     if (loadError) {
         return (
             <View className='flex-1 items-center justify-center'>
                 <Text>{loadError}</Text>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Text className='text-blue-600 mt-2'>Go back</Text>
+                <TouchableOpacity onPress={() => navigation.replace('Home')}>
+                    <Text className='text-blue-600 mt-2'>Go home</Text>
                 </TouchableOpacity>
             </View>
         );
+    }
+    if (!ready) {
+        return null;
     }
     return (
         patient &&

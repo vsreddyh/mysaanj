@@ -9,13 +9,19 @@ import { WaveIndicator } from 'react-native-indicators';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { api } from '../api/client';
+import { useRequireSession } from '../api/useRequireSession';
 import { useEffect, useState } from 'react';
 export default function NewReport({ navigation, route }) {
+    const ready = useRequireSession(navigation, 'Caretaker');
     const { info } = route.params ?? {};
     const [id, setid] = useState(info?._id);
     const [name, setname] = useState(info?.name);
     const [base64, setbase64] = useState(null);
     const [loading, setloading] = useState(false);
+    useEffect(() => {
+        setid(info?._id);
+        setname(info?.name);
+    }, [info]);
 
     const convertFileToBase64 = async (uri) => {
         if (!uri) {
@@ -125,6 +131,19 @@ export default function NewReport({ navigation, route }) {
             );
         }
     };
+    if (!ready) {
+        return null;
+    }
+    if (!info) {
+        return (
+            <View className='flex-1 items-center justify-center'>
+                <Text>No patient selected.</Text>
+                <TouchableOpacity onPress={() => navigation.replace('Home')}>
+                    <Text className='text-blue-600 mt-2'>Go home</Text>
+                </TouchableOpacity>
+            </View>
+        );
+    }
     return (
         <View className='flex h-screen w-screen px-7 py-6'>
             <TouchableOpacity

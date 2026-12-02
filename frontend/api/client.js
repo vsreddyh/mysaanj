@@ -11,4 +11,6 @@ const apiBaseUrl =
 
 export const api = axios.create({
     baseURL: apiBaseUrl,
+    // Session cookie auth: must send cookies on web / cross-origin.
+    withCredentials: true,
 });

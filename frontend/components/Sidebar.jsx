@@ -24,7 +24,7 @@ export default function CSidebar({ drawer, navigation,
                     '/en/checksession'
                 );
                 if (!response1.data?.oldageid) {
-                    navigation.navigate('Home');
+                    navigation.replace('Home');
                     return;
                 }
                 setcdetails(response1.data);
@@ -64,7 +64,7 @@ export default function CSidebar({ drawer, navigation,
                 '/en/deletesession'
             );
             if (response.data === true) {
-                navigation.navigate('Home');
+                navigation.replace('Home');
             } else {
                 ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
             }

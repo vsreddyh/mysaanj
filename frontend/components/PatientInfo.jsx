@@ -10,7 +10,7 @@ import {
 import { useIsFocused } from '@react-navigation/native';
 import ReportCard from './ReportCard';
 import { api } from '../api/client';
-export default function PatientInfo({ navigation, info }) {
+export default function PatientInfo({ navigation, info, ready }) {
     const [data, setdata] = useState(info);
     const [editcontact, seteditcontact] = useState(false);
     const [date, setdate] = useState(null);
@@ -25,6 +25,9 @@ export default function PatientInfo({ navigation, info }) {
         }, 2000);
     }, []);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function function1() {
             if (!info) {
                 return;
@@ -44,7 +47,7 @@ export default function PatientInfo({ navigation, info }) {
             }
         }
         function1();
-    }, [refreshing, isFocused]);
+    }, [ready, refreshing, isFocused, info]);
     return (
         <ScrollView
             contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}

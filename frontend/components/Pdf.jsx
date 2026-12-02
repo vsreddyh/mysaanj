@@ -10,12 +10,17 @@ import {
 import Pdf from 'react-native-pdf';
 import { api } from '../api/client';
 import { encode as btoa } from 'base-64';
+import { useRequireSession } from '../api/useRequireSession';
 import { BarIndicator } from 'react-native-indicators';
 export default function PDF({ navigation, route }) {
+    const ready = useRequireSession(navigation);
     const { fileId } = route.params ?? {};
     const [pdf, setpdf] = useState(null);
     const [loadError, setLoadError] = useState(null);
     useEffect(() => {
+        if (!ready) {
+            return;
+        }
         async function f1() {
             if (!fileId) {
                 setLoadError('No report selected.');
@@ -44,7 +49,10 @@ export default function PDF({ navigation, route }) {
             }
         }
         f1();
-    }, [fileId]);
+    }, [ready, fileId]);
+    if (!ready) {
+        return null;
+    }
     const source = { uri: pdf, cache: true };
     console.log(fileId);
     return (
@@ -74,7 +82,12 @@ export default function PDF({ navigation, route }) {
                 style={styles.pdf}
             />
             ) : loadError ? (
-                <Text>{loadError}</Text>
+                <View className='items-center mt-4'>
+                    <Text>{loadError}</Text>
+                    <TouchableOpacity onPress={() => navigation.replace('Home')}>
+                        <Text className='text-blue-600 mt-2'>Go home</Text>
+                    </TouchableOpacity>
+                </View>
             ) : (
                 <BarIndicator size={80} count={7} color='rgb(0,102,255)' />
             )}

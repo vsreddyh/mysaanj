@@ -12,7 +12,14 @@ const port = process.env.PORT||3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
 app.use(express.json());
-app.use(cors());
+const corsOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+// Credentialed requests need an explicit origin allowlist; with no
+// CORS_ORIGIN set, browsers cannot use the API cross-origin (native
+// apps are unaffected by CORS). See README Backend URL.
+app.use(cors({ origin: corsOrigins.length > 0 ? corsOrigins : false, credentials: true }));
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 const uri = process.env.MONGO_URL;
@@ -29,11 +36,15 @@ app.use(
         resave: false,
         store: store,
         saveUninitialized: false,
+        // Renew the expiry on every authenticated response.
+        rolling: true,
         cookie: {
             httpOnly: true,
             secure: isProduction,
+            // Cross-site web clients need sameSite 'none' + Secure + an
+            // explicit CORS_ORIGIN; default 'lax' only covers same-site.
+            sameSite: process.env.COOKIE_SAMESITE || 'lax',
             maxAge: 14 * 24 * 60 * 60 * 1000, //14 days
-            rolling: true, //whenever session is modified it resets expirytime
         },
     })
 );
