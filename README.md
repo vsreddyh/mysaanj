@@ -88,6 +88,16 @@ linked.
 > A stale dev client or cached bundle fails at runtime even when the checks
 > above pass.
 
+### API hardening
+
+- Every `/en/*` data route validates body/query (`backend/validate.js`,
+  400 with field names only — values are never echoed).
+- Auth + upload are rate-limited (in-memory store, single instance).
+- Errors are logged as `{ts, method, path, name, code}` — never messages
+  or bodies, since driver messages can embed field values.
+- `phone` is stored as a string (Number drops leading zeros); pre-existing
+  numeric phones still read fine.
+
 Required env vars (see `backend/.env.example`):
 
 - `MONGO_URL` — MongoDB URI used by Mongoose and GridFS/report storage.

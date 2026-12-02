@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { oldAgeHome, doctor } = require('../Schema.js');
+const { logError } = require('../logger.js');
 
 const SALT_ROUNDS = 10;
 const MIN_PASSWORD_LENGTH = 8;
@@ -70,7 +71,7 @@ const signupcaretaker = async (req, res) => {
                 .status(409)
                 .json({ error: 'Email already registered' });
         }
-        console.error(e);
+        logError(req, e);
         res.status(500).json({ error: 'Signup failed' });
     }
 };
@@ -100,7 +101,7 @@ const logincaretaker = async (req, res) => {
         });
         res.json({ id: home._id, name: home.name, type: 'Caretaker' });
     } catch (e) {
-        console.error(e);
+        logError(req, e);
         res.status(500).json({ error: 'Login failed' });
     }
 };
@@ -145,7 +146,7 @@ const signupdoctor = async (req, res) => {
                 .status(409)
                 .json({ error: 'Email already registered' });
         }
-        console.error(e);
+        logError(req, e);
         res.status(500).json({ error: 'Signup failed' });
     }
 };
@@ -172,7 +173,7 @@ const logindoctor = async (req, res) => {
         });
         res.json({ id: doc._id, name: doc.name, type: 'Doctor' });
     } catch (e) {
-        console.error(e);
+        logError(req, e);
         res.status(500).json({ error: 'Login failed' });
     }
 };
@@ -189,14 +190,14 @@ const checksession = (req, res) => {
             res.json(null);
         }
     } catch (e) {
-        console.error(e);
+        logError(req, e);
         res.status(500).json({ error: 'Failed to check session' });
     }
 };
 const deletesession = (req, res) => {
     req.session.destroy((err) => {
         if (err) {
-            console.error(err);
+            logError(req, err);
             return res.status(500).json({ error: 'Logout failed' });
         }
         res.json(true);

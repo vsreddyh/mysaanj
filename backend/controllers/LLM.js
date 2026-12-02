@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { report, patient } = require('../Schema.js');
+const { logError } = require('../logger.js');
 const { findAccessiblePatient, accessibleHomeIds } = require('./access');
 const { GridFSBucket } = require('mongodb');
 const { PDFParse } = require('pdf-parse');
@@ -230,7 +231,7 @@ const uploadpdf = async (req, res) => {
             await new Promise((resolve, reject) => {
                 uploadStream.end(buffer, (error) => {
                     if (error) {
-                        console.error(`Error uploading ${name}:`, error);
+                        logError(req, error);
                         // Partial chunks may already be stored - remove them
                         // instead of orphaning a headless upload.
                         new GridFSBucket(db)
@@ -379,7 +380,7 @@ const uploadpdf = async (req, res) => {
         console.log('analysis_response ', analysis_response);
         return res.json({ data: true });
     } catch (error) {
-        console.error(error);
+        logError(req, error);
         if (error.statusCode) {
             return res
                 .status(error.statusCode)
@@ -415,13 +416,13 @@ const pdfid = async (req, res) => {
 
         const readStream = gfs.openDownloadStream(fileId);
         readStream.on('error', (error) => {
-            console.error(error);
+            logError(req, error);
             if (!res.headersSent) res.status(404).send('Not found');
             else res.end();
         });
         readStream.pipe(res);
     } catch (err) {
-        console.error(err);
+        logError(req, err);
         if (!res.headersSent) {
             if (err.statusCode) {
                 return res.status(err.statusCode).send(err.publicMessage || 'Request failed');

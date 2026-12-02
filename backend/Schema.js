@@ -7,7 +7,9 @@ patientSchema = new mongoose.Schema({
     gender: String,
     chronics: String, //Chronical diseases like diabetes,BP
     Medications: String,
-    phone: Number,
+    // String on purpose: Number drops leading zeros. Pre-#17 docs may
+    // hold numeric phones; reads still work, new writes are strings.
+    phone: String,
     weight: Number,
     bloodGroup: String,
     verifiedreports: Array,
