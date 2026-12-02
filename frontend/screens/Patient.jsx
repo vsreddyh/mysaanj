@@ -7,7 +7,10 @@ import PatientInfo from '../components/PatientInfo';
 const { width, height } = Dimensions.get('window');
 export default function Patient({navigation,route}){
     const drawer = useRef(null);
-    const {info} = route.params
+    const {info} = route.params ?? {}
+    if (!info) {
+        return null;
+    }
     return(
         <DrawerLayoutAndroid
             ref={drawer}

@@ -77,15 +77,12 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
                     className='w-full h-full'
                     placeholder='Name'
                     value={info.name}
-                    onChange={(e) =>
-                    {
-                        e.persist();
+                    onChangeText={(text) =>
                         setinfo((prevData) => ({
                             ...prevData,
-                            name: e.nativeEvent.text,
+                            name: text,
                         }))
                     }
-                }
                 />
             </View>
             <View className='w-[75%] h-[7vh] flex-row items-center mt-3'>
@@ -105,11 +102,14 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
                     {open && (
                         <DateTimePicker
                             mode='date'
-                            display='calender'
+                            display='calendar'
                             value={date}
                             onChange={(event, selectedDate) => {
                                 console.log(selectedDate,typeof(new Date(selectedDate)))
                                 setOpen(false);
+                                if (!selectedDate) {
+                                    return;
+                                }
                                 setinfo((prevData) => ({
                                     ...prevData,
                                     DOB: selectedDate,
@@ -158,15 +158,12 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
                     className='w-[45%] h-full bg-zinc-300 rounded-3xl ml-7 pl-2'
                     placeholder='weight'
                     value={info.weight}
-                    onChange={(e) => {
-                        {
-                            e.persist();
-                            setinfo((prevData) => ({
-                                ...prevData,
-                                weight: e.nativeEvent.text,
-                            }));
-                        }
-                    }}
+                    onChangeText={(text) =>
+                        setinfo((prevData) => ({
+                            ...prevData,
+                            weight: text,
+                        }))
+                    }
                 />
             </View>
             <View className='h-[20vh] w-[75%] bg-zinc-300 mt-3 rounded-3xl p-2'>
@@ -175,13 +172,11 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
                     placeholder='Chronic Conditions like Low Diabetes, Asthama, etc.'
                     multiline={true}
                     value={info.chronics}
-                    onChange={(e) =>{
-                        e.persist();
+                    onChangeText={(text) =>
                         setinfo((prevData) => ({
                             ...prevData,
-                            chronics: e.nativeEvent.text,
+                            chronics: text,
                         }))
-                    }
                     }
                 />
             </View>
@@ -191,14 +186,11 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
                     placeholder='Current Medications like Asprin, Tylenol, etc.'
                     multiline={true}
                     value={info.Medications}
-                    onChange={(e) =>
-                    {
-                        e.persist();
+                    onChangeText={(text) =>
                         setinfo((prevData) => ({
                             ...prevData,
-                            Medications: e.nativeEvent.text,
+                            Medications: text,
                         }))
-                    }
                     }
                 />
             </View>

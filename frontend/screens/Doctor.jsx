@@ -9,7 +9,6 @@ import {
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Searchbar4 from '../components/Searchbar4';
 import ReportCardD from '../components/ReportCardD';
-import Chatbot from '../components/Chatbot';
 import Dsidebar from '../components/Dsidebar';
 const { width, height } = Dimensions.get('window');
 import { useIsFocused } from '@react-navigation/native';
@@ -27,13 +26,20 @@ export default function Doctor({ navigation, route }) {
     const isFocused = useIsFocused();
     const drawer = useRef(null);
     const [list, setlist] = useState(null);
+    const [loadError, setLoadError] = useState(null);
     const [addkey, setaddkey] = useState(false);
     useEffect(() => {
         async function getcurr() {
-            const response1 = await axios.get(
-                'http://192.168.43.1:3000/en/getreports'
-            );
-            setlist(response1.data);
+            try {
+                const response1 = await axios.get(
+                    'http://192.168.43.1:3000/en/getreports'
+                );
+                setlist(response1.data);
+                setLoadError(null);
+            } catch (error) {
+                console.log(error);
+                setLoadError('Failed to load reports.');
+            }
         }
         getcurr();
     }, [isFocused, refreshing,setaddkey]);
@@ -69,7 +75,12 @@ export default function Doctor({ navigation, route }) {
                     />
                 }
             >
-                {list && list.length > 0 ? (
+                {loadError ? (
+                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
+                        <Text>{loadError}</Text>
+                        <Text>Try Refreshing</Text>
+                    </View>
+                ) : list && list.length > 0 ? (
                     list.map((report, index) => (
                         <ReportCardD
                             key={index}
@@ -84,7 +95,6 @@ export default function Doctor({ navigation, route }) {
                     </View>
                 )}
             </ScrollView>
-            <Chatbot />
             {addkey && <Addkey setaddkey={setaddkey} />}
         </DrawerLayoutAndroid>
     );

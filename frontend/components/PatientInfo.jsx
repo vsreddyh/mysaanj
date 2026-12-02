@@ -25,13 +25,20 @@ export default function PatientInfo({ navigation, info }) {
     }, []);
     useEffect(() => {
         async function function1() {
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getpatient?id=${info._id}`
-            );
-            setdata(response.data);
-            const x = new Date();
-            const y = new Date(response.data.DOB);
-            setdate(x.getFullYear() - y.getFullYear());
+            if (!info) {
+                return;
+            }
+            try {
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getpatient?id=${info._id}`
+                );
+                setdata(response.data);
+                const x = new Date();
+                const y = new Date(response.data.DOB);
+                setdate(x.getFullYear() - y.getFullYear());
+            } catch (error) {
+                console.error(error);
+            }
         }
         function1();
     }, [refreshing, isFocused]);

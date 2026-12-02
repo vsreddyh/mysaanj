@@ -72,22 +72,32 @@ export default function NewReport({ navigation, route }) {
     };
     const submitreport = async () => {
         setloading(true);
-        const response = await axios.post(
-            'http://192.168.43.1:3000/en/upload',
-            {
-                file: base64,
-                filename: 'Report',
-                patientId: id,
-                name: name,
+        try {
+            const response = await axios.post(
+                'http://192.168.43.1:3000/en/upload',
+                {
+                    file: base64,
+                    filename: 'Report',
+                    patientId: id,
+                    name: name,
+                }
+            );
+            setloading(false);
+            if (response.data.data === true) {
+                navigation.navigate('Patient', { info: info });
+            } else {
+                setbase64(null);
+                ToastAndroid.showWithGravity(
+                    'Invalid File.Try again',
+                    ToastAndroid.SHORT,
+                    ToastAndroid.CENTER
+                );
             }
-        );
-        setloading(false);
-        if (response.data.data === true) {
-            navigation.navigate('Patient', { info: info });
-        } else {
-            setbase64(null);
+        } catch (error) {
+            console.error(error);
+            setloading(false);
             ToastAndroid.showWithGravity(
-                'Invalid File.Try again',
+                'Upload failed. Try again',
                 ToastAndroid.SHORT,
                 ToastAndroid.CENTER
             );

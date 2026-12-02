@@ -6,11 +6,12 @@ export default function ReportCard({ navigation, reportid }) {
     const [date, setdate] = useState(null);
     useEffect(() => {
         async function f1(reportid) {
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getreport?id=${reportid}`
-            );
-            setdata(response.data);
-            function formatDate(dat) {
+            try {
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getreport?id=${reportid}`
+                );
+                setdata(response.data);
+                function formatDate(dat) {
                 const date = new Date(dat);
                 const day = String(date.getDate()).padStart(2, '0');
                 const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-indexed
@@ -20,6 +21,9 @@ export default function ReportCard({ navigation, reportid }) {
                 return `${day}/${month}/${year}`;
             }
             setdate(formatDate(response.data.dateOfReport));
+            } catch (error) {
+                console.log(error);
+            }
         }
         f1(reportid);
     }, []);

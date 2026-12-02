@@ -1,6 +1,5 @@
 import { ScrollView, DrawerLayoutAndroid, Dimensions } from 'react-native';
 import { useRef, useState, useEffect } from 'react';
-import Chatbot from '../components/Chatbot';
 import Searchbar2 from '../components/Searchbar2';
 import CSidebar from '../components/Sidebar';
 import PatientForm from '../components/PatientForm';
@@ -22,21 +21,24 @@ export default function CreatePatient({ navigation }) {
     });
     useEffect(() => {
         if (save && ok) {
-            try {
-                const savepatient = async () => {
-                    const response = await axios.post(
-                        'http://192.168.43.1:3000/en/setPatient',
-                        info
-                    );
-                    return response.data;
-                };
-                setsave(false);
-                setok(false);
-                let a = savepatient();
-            } catch (error) {
-                console.log(error);
-            }
-            navigation.navigate('Caretaker');
+            const savepatient = async () => {
+                const response = await axios.post(
+                    'http://192.168.43.1:3000/en/setPatient',
+                    info
+                );
+                return response.data;
+            };
+            savepatient()
+                .then(() => {
+                    setsave(false);
+                    setok(false);
+                    navigation.navigate('Caretaker');
+                })
+                .catch((error) => {
+                    console.log(error);
+                    setsave(false);
+                    setok(false);
+                });
         }
     }, [save, ok]);
     return (
@@ -67,7 +69,6 @@ export default function CreatePatient({ navigation }) {
                     setok={setok}
                 />
             </ScrollView>
-            <Chatbot />
         </DrawerLayoutAndroid>
     );
 }

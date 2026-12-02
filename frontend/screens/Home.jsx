@@ -15,16 +15,24 @@ const { width, height } = Dimensions.get('window');
 export default function Home({ navigation }) {
     const [count, setCount] = useState(null);
     async function Authenticate() {
-        const response = await axios.post(
-            'http://192.168.43.1:3000/en/logincaretaker'
-        );
-        navigation.navigate('Caretaker');
+        try {
+            await axios.post(
+                'http://192.168.43.1:3000/en/logincaretaker'
+            );
+            navigation.navigate('Caretaker');
+        } catch (error) {
+            console.log(error);
+        }
     }
     async function DAuthenticate() {
-        const response = await axios.post(
-            'http://192.168.43.1:3000/en/logindoctor'
-        );
-        navigation.navigate('Doctor');
+        try {
+            await axios.post(
+                'http://192.168.43.1:3000/en/logindoctor'
+            );
+            navigation.navigate('Doctor');
+        } catch (error) {
+            console.log(error);
+        }
     }
     useEffect(() => {
         const getCount = async () => {

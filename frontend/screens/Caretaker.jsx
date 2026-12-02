@@ -9,7 +9,6 @@ import {
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Searchbar1 from '../components/Searchbar1';
 import PatientCard from '../components/PatientCard';
-import Chatbot from '../components/Chatbot';
 import CSidebar from '../components/Sidebar';
 const { width, height } = Dimensions.get('window');
 import { useIsFocused } from '@react-navigation/native';
@@ -26,12 +25,19 @@ export default function Caretaker({ navigation, route }) {
     const isFocused = useIsFocused();
     const drawer = useRef(null);
     const [list, setlist] = useState(null);
+    const [loadError, setLoadError] = useState(null);
     useEffect(() => {
         async function getcurr() {
-            const response1 = await axios.get(
-                'http://192.168.43.1:3000/en/getpatients'
-            );
-            setlist(response1.data);
+            try {
+                const response1 = await axios.get(
+                    'http://192.168.43.1:3000/en/getpatients'
+                );
+                setlist(response1.data);
+                setLoadError(null);
+            } catch (error) {
+                console.log(error);
+                setLoadError('Failed to load patients.');
+            }
         }
         getcurr();
     }, [isFocused, refreshing]);
@@ -60,7 +66,12 @@ export default function Caretaker({ navigation, route }) {
                     />
                 }
             >
-                {list && list.length > 0 ? (
+                {loadError ? (
+                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
+                        <Text>{loadError}</Text>
+                        <Text>Try Refreshing</Text>
+                    </View>
+                ) : list && list.length > 0 ? (
                     list.map((patientinfo, index) => (
                         <PatientCard
                             key={index}
@@ -75,7 +86,6 @@ export default function Caretaker({ navigation, route }) {
                     </View>
                 )}
             </ScrollView>
-            <Chatbot />
         </DrawerLayoutAndroid>
     );
 }

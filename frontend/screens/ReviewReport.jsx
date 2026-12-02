@@ -11,7 +11,7 @@ import {
 import ReportCard from '../components/ReportCard.jsx';
 import axios from 'axios';
 export default function ReviewReport({ navigation, route }) {
-    const { data } = route.params;
+    const { data } = route.params ?? {};
     const [patient, setpatient] = useState(true);
     const [DOB, setDOB] = useState(null);
     const [reportdata, setreportdata] = useState(null);
@@ -19,38 +19,58 @@ export default function ReviewReport({ navigation, route }) {
     const [showpossiblediseases, setshowpossiblediseases] = useState(true);
     const [note, setnote] = useState('');
     const [showwarning, setshowwarnig] = useState(false);
+    const [loadError, setLoadError] = useState(null);
     useEffect(() => {
         async function f1() {
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getpatient?id=${data.patientId}`
-            );
-            setpatient(response.data);
-            const response1 = await axios.get(
-                `http://192.168.43.1:3000/en/getreport?id=${data._id}`
-            );
-            console.log(response1.data);
-            setreportdata(response1.data);
-            const D = new Date();
-            const C = new Date(response.data.DOB);
-            setDOB(D.getFullYear() - C.getFullYear());
+            if (!data) {
+                setLoadError('No report selected.');
+                return;
+            }
+            try {
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getpatient?id=${data.patientId}`
+                );
+                setpatient(response.data);
+                const response1 = await axios.get(
+                    `http://192.168.43.1:3000/en/getreport?id=${data._id}`
+                );
+                console.log(response1.data);
+                setreportdata(response1.data);
+                const D = new Date();
+                const C = new Date(response.data.DOB);
+                setDOB(D.getFullYear() - C.getFullYear());
+            } catch (error) {
+                console.error(error);
+                setLoadError('Failed to load the report. Try again.');
+            }
         }
         f1();
     }, []);
     async function review() {
-        if (note.strip == '') {
+        if (note.trim() === '') {
             setshowwarnig(true);
-        } else {
+            return;
+        }
+        try {
             const response = await axios.post(
                 `http://192.168.43.1:3000/en/reviewreport`,
                 { id: reportdata._id, note: note }
             );
-            if ((response.data = 'reviewed')) {
+            if (response.data === 'reviewed') {
                 navigation.navigate('Doctor');
+            } else {
+                console.log('review failed', response.data);
             }
-            else{
-                console.log("lol")
-            }
+        } catch (error) {
+            console.error(error);
         }
+    }
+    if (loadError) {
+        return (
+            <View className='flex-1 items-center justify-center'>
+                <Text>{loadError}</Text>
+            </View>
+        );
     }
     return (
         patient &&
@@ -115,7 +135,7 @@ export default function ReviewReport({ navigation, route }) {
                 </View>
                 {showprecautions && (
                     <View className='w-[75%] mt-3 px-2'>
-                        {reportdata.precautions.map((precaution, index) => (
+                        {(reportdata.precautions || []).map((precaution, index) => (
                             <Text key={index} className='text-base'>
                                 {precaution}
                             </Text>
@@ -143,7 +163,7 @@ export default function ReviewReport({ navigation, route }) {
                 </View>
                 {showpossiblediseases && (
                     <View className='w-[75%] mt-3 px-2'>
-                        {reportdata.possibleDiseases.map((disease, index) => (
+                        {(reportdata.possibleDiseases || []).map((disease, index) => (
                             <Text key={index} className='text-base'>
                                 {disease}
                             </Text>
@@ -157,10 +177,7 @@ export default function ReviewReport({ navigation, route }) {
                     <TextInput
                         className='pl-2'
                         placeholder='Enter your review here'
-                        onChange={(e) => {
-                            e.persist();
-                            setnote(e.nativeEvent.text);
-                        }}
+                        onChangeText={setnote}
                     />
                 </View>
                 {showwarning && (

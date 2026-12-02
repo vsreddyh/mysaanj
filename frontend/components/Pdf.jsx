@@ -10,28 +10,35 @@ import Pdf from 'react-native-pdf';
 import axios from 'axios';
 import { BarIndicator } from 'react-native-indicators';
 export default function PDF({ navigation, route }) {
-    const { fileId } = route.params;
+    const { fileId } = route.params ?? {};
     const [pdf, setpdf] = useState(null);
     useEffect(() => {
         async function f1() {
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getpdf?id=${fileId}`,
-                { responseType: 'arraybuffer' }
-            );
-            console.log(response.data);
-            const arrayBufferToBase64 = (buffer) => {
-                let binary = '';
-                const bytes = new Uint8Array(buffer);
-                for (let i = 0; i < bytes.byteLength; i++) {
-                    binary += String.fromCharCode(bytes[i]);
-                }
-                return `data:application/pdf;base64,${btoa(binary)}`;
-            };
-            const x = arrayBufferToBase64(response.data);
-            setpdf(x);
+            if (!fileId) {
+                return;
+            }
+            try {
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getpdf?id=${fileId}`,
+                    { responseType: 'arraybuffer' }
+                );
+                console.log(response.data);
+                const arrayBufferToBase64 = (buffer) => {
+                    let binary = '';
+                    const bytes = new Uint8Array(buffer);
+                    for (let i = 0; i < bytes.byteLength; i++) {
+                        binary += String.fromCharCode(bytes[i]);
+                    }
+                    return `data:application/pdf;base64,${btoa(binary)}`;
+                };
+                const x = arrayBufferToBase64(response.data);
+                setpdf(x);
+            } catch (error) {
+                console.log(error);
+            }
         }
         f1();
-    });
+    }, [fileId]);
     const source = { uri: pdf, cache: true };
     console.log(fileId);
     return (

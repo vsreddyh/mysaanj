@@ -20,31 +20,43 @@ export default function Dsidebar({
     const [refresh,setrefresh]=useState(false);
     useEffect(() => {
         async function x() {
-            const response1 = await axios.get(
-                'http://192.168.43.1:3000/en/checksession'
-            );
-            setddetails(response1.data);
-            const response = await axios.get(
-                `http://192.168.43.1:3000/en/getdoctorinfo?id=${response1.data.oldageid}`
-            );
-            setdoctor(response.data);
+            try {
+                const response1 = await axios.get(
+                    'http://192.168.43.1:3000/en/checksession'
+                );
+                setddetails(response1.data);
+                const response = await axios.get(
+                    `http://192.168.43.1:3000/en/getdoctorinfo?id=${response1.data.oldageid}`
+                );
+                setdoctor(response.data);
+            } catch (error) {
+                console.error(error);
+            }
         }
         x();
     }, [isFocused, refreshing,refresh]);
     async function deletekey(x){
-        response=await axios.post("http://192.168.43.1:3000/en/deletekey",{id:x});
-        if(response.data="done"){
-            setrefresh(!refresh)
-            onRefresh();
+        try {
+            const response = await axios.post("http://192.168.43.1:3000/en/deletekey",{id:x});
+            if(response.data === "done"){
+                setrefresh(!refresh)
+                onRefresh();
+            }
+        } catch (error) {
+            console.error(error);
         }
     }
 
     async function logout() {
-        response = await axios.post(
-            'http://192.168.43.1:3000/en/deletesession'
-        );
-        if (response.data === true) {
-            navigation.navigate('Home');
+        try {
+            const response = await axios.post(
+                'http://192.168.43.1:3000/en/deletesession'
+            );
+            if (response.data === true) {
+                navigation.navigate('Home');
+            }
+        } catch (error) {
+            console.error(error);
         }
     }
     return (
