@@ -9,12 +9,19 @@ const MIN_PASSWORD_LENGTH = 8;
 const isEmail = (value) =>
     typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-// Rotate the session id on login/signup to avoid fixation.
+// Session stores must BSON/JSON-serialize values: Mongoose ObjectIds
+// come from bson 7 while connect-mongodb-session writes with bson 6,
+// so a raw ObjectId fails with "Unsupported BSON version" and the login
+// response succeeds while the session is never persisted. Store the id
+// as a string. Top-level `{ _id: oldageid }` queries are fine (Mongoose
+// casts String -> ObjectId) and JS comparisons use String(); embedded
+// Mixed-array fields (e.g. doctor.caretaker[].id) must not be queried by
+// DB equality - compare in JS instead.
 const startSession = (req, { id, name, type }) =>
     new Promise((resolve, reject) => {
         req.session.regenerate((error) => {
             if (error) return reject(error);
-            req.session.oldageid = id;
+            req.session.oldageid = String(id);
             req.session.name = name;
             req.session.type = type;
             resolve();
