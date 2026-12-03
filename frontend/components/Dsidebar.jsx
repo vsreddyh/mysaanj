@@ -7,6 +7,7 @@ import {
     TouchableWithoutFeedback,
     ToastAndroid,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api/client';
 export default function Dsidebar({
     drawer,
@@ -19,6 +20,8 @@ export default function Dsidebar({
     const [doctor, setdoctor] = useState(null);
     const [ddetails, setddetails] = useState(null);
     const [refresh,setrefresh]=useState(false);
+    // Keep the drawer header below the status bar on edge-to-edge Android.
+    const insets = useSafeAreaInsets();
     const [fetchError, setFetchError] = useState(null);
     useEffect(() => {
         async function x() {
@@ -78,7 +81,7 @@ export default function Dsidebar({
     }
     if (fetchError && !doctor) {
         return (
-            <View className='flex-1 items-center justify-center p-4'>
+            <View className='flex-1 items-center justify-center p-4' style={{ paddingTop: insets.top }}>
                 <Text>{fetchError}</Text>
                 <TouchableOpacity onPress={() => setrefresh(!refresh)}>
                     <Text className='text-blue-600 mt-2'>Retry</Text>
@@ -93,7 +96,7 @@ export default function Dsidebar({
         doctor &&
         ddetails && (
             <View>
-                <View className='w-full h-screen bg-white'>
+                <View className='w-full h-screen bg-white' style={{ paddingTop: insets.top }}>
                     <View className='w-full h-[20%]'>
                         <TouchableOpacity
                             onPress={() => drawer.current?.closeDrawer()}
