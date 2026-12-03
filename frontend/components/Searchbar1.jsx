@@ -1,7 +1,12 @@
 import {View,Image, TouchableOpacity, TextInput} from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function Searchbar1({drawer,navigation}) {
+    // Edge-to-edge (Android 15+): pad below the status bar so the header
+    // controls stay visible and tappable.
+    const insets = useSafeAreaInsets();
     return (
-        <View className="w-full h-16 flex-row items-center bg-blue-600 fixed">
+        <View className="w-full bg-blue-600 fixed" style={{ paddingTop: insets.top }}>
+        <View className="w-full h-16 flex-row items-center">
             <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={() => drawer.current?.openDrawer()}>
                 <Image source={require('../assets/Menubar.png')} className="h-full w-full"/>
             </TouchableOpacity>
@@ -15,6 +20,7 @@ export default function Searchbar1({drawer,navigation}) {
             <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={() => navigation.navigate('CreatePatient')}>
                 <Image source={require('../assets/Plus.png')} className="object-contain h-full w-full"/>
             </TouchableOpacity>
+        </View>
         </View>
     );
 }

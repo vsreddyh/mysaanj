@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import DiagonalRender from './screens/DiagonalRender';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Caretaker from './screens/Caretaker';
 import './global.css';
 import CreatePatient from './screens/CreatePatient';
@@ -57,7 +58,8 @@ export default function App() {
         return;
     });
     return (
-        <NavigationContainer linking={linking}>
+        <SafeAreaProvider>
+            <NavigationContainer linking={linking}>
             {/* RN 0.87+ removed StatusBar backgroundColor/translucent (Android
             is edge-to-edge now); barStyle still applies. */}
         <StatusBar barStyle='light-content' />
@@ -107,6 +109,7 @@ export default function App() {
                 <Stack.Screen name='DReport' component={ReviewReport} />
                 <Stack.Screen name='Pdf' component={PDF} />
             </Stack.Navigator>
-        </NavigationContainer>
+            </NavigationContainer>
+        </SafeAreaProvider>
     );
 }
