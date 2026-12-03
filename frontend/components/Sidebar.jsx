@@ -78,7 +78,7 @@ export default function CSidebar({ drawer, navigation,
     }
     if (fetchError && !caretaker) {
         return (
-            <View className='flex-1 items-center justify-center p-4'>
+            <View className='flex-1 items-center justify-center p-4' style={{ paddingTop: insets.top }}>
                 <Text>{fetchError}</Text>
                 <TouchableOpacity onPress={() => setrefresh(!refresh)}>
                     <Text className='text-blue-600 mt-2'>Retry</Text>
@@ -93,8 +93,8 @@ export default function CSidebar({ drawer, navigation,
         caretaker &&
         cdetails && (
             <View>
-                <View className='w-full h-screen bg-white'>
-                    <View className='w-full h-[20%]' style={{ paddingTop: insets.top }}>
+                <View className='w-full h-screen bg-white' style={{ paddingTop: insets.top }}>
+                    <View className='w-full h-[20%]'>
                         <TouchableOpacity
                             onPress={() => drawer.current?.closeDrawer()}
                             className='w-[25%] h-[25%] m-2 mt-4'
