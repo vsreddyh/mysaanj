@@ -166,10 +166,15 @@ test('reviewreport moves report once and updates the note', async () => {
         [String(r._id)]
     );
     assert.deepEqual(after.unverifiedreports, []);
-    assert.equal(
-        (await report.findById(r._id)).doctorNotes,
-        'Updated note'
-    );
+    const reviewed = await report.findById(r._id);
+    assert.equal(reviewed.doctorNotes, 'Updated note');
+    // Regression for #30: the review must record who signed off, and
+    // getreport must surface it (ReportCard renders "Reviewed by" from it).
+    assert.equal(reviewed.doctor, 'Doc');
+    assert.equal(String(reviewed.doctorId), String(dsignup.json.id));
+    const fetched = await get(`/en/getreport?id=${String(r._id)}`);
+    assert.equal(fetched.status, 200);
+    assert.equal(fetched.json.doctor, 'Doc');
 
     const unknown = await post('/en/reviewreport', {
         id: '000000000000000000000000',

@@ -30,6 +30,9 @@ reportSchema = new mongoose.Schema({
     patient: String,
     patientId: ObjectId,
     doctor: String,
+    // Who signed off: display name plus the stable doctor id (names can
+    // change; old reports pre-#30 have neither).
+    doctorId: ObjectId,
     oldAgeHomeName:String,
     oldAgeHomeId:ObjectId,
     file: ObjectId,

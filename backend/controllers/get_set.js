@@ -325,6 +325,13 @@ const reviewreport = async (req, res) => {
         }
 
         rep.doctorNotes = note;
+        // Attribute the clinical sign-off (ReportCard renders
+        // "Reviewed by" from this). doctorId is the stable reference;
+        // doctor is the display name at review time.
+        rep.doctor = req.session.name;
+        if (mongoose.Types.ObjectId.isValid(req.session.oldageid)) {
+            rep.doctorId = new mongoose.Types.ObjectId(req.session.oldageid);
+        }
         await rep.save();
 
         const patientInfo = await patient.findOne({ _id: rep.patientId });
