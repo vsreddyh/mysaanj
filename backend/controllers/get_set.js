@@ -187,12 +187,18 @@ const getDoctorInfo = async (req, res) => {
                 .findOne({ _id: id })
                 .select('-password');
         } else {
-            DoctorDetails = await doctor
-                .findOne({
-                    _id: id,
-                    'caretaker.id': req.session.oldageid,
-                })
-                .select('-password');
+            // caretaker is a Mixed Array (no Mongoose casting on
+            // 'caretaker.id'), and entries may hold ObjectIds (written
+            // pre-#26) or strings. Compare in JS with String() instead of
+            // relying on DB strict equality.
+            const doc = await doctor.findOne({ _id: id }).select('-password');
+            const linked = doc && (doc.caretaker || []).some(
+                (entry) => String(entry && entry.id) === String(req.session.oldageid)
+            );
+            if (!linked) {
+                return res.status(404).json({ error: 'Doctor not found' });
+            }
+            DoctorDetails = doc;
         }
 
         if (!DoctorDetails) {
@@ -235,7 +241,7 @@ const addkey = async (req, res) => {
             await home.save();
 
             doc.caretaker = doc.caretaker || [];
-            doc.caretaker.push({ id: home._id, name: home.name });
+            doc.caretaker.push({ id: String(home._id), name: home.name });
             await doc.save();
         }
         res.json('success');

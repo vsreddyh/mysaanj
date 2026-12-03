@@ -13,8 +13,10 @@ const isEmail = (value) =>
 // come from bson 7 while connect-mongodb-session writes with bson 6,
 // so a raw ObjectId fails with "Unsupported BSON version" and the login
 // response succeeds while the session is never persisted. Store the id
-// as a string (Mongoose casts it back on queries; callers already use
-// String() comparisons).
+// as a string. Top-level `{ _id: oldageid }` queries are fine (Mongoose
+// casts String -> ObjectId) and JS comparisons use String(); embedded
+// Mixed-array fields (e.g. doctor.caretaker[].id) must not be queried by
+// DB equality - compare in JS instead.
 const startSession = (req, { id, name, type }) =>
     new Promise((resolve, reject) => {
         req.session.regenerate((error) => {

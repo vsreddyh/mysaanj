@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const session = require('express-session');
+const MongoDBStore = require('connect-mongodb-session')(session);
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const approute = require('../route.js');
@@ -12,6 +13,7 @@ const { patient, report, oldAgeHome } = require('../Schema.js');
 let mongod;
 let base;
 let srv;
+let store;
 
 const jar = { cookie: '' };
 const storeCookies = (res) => {
@@ -43,11 +45,20 @@ test.before(async () => {
     await mongoose.connect(mongod.getUri());
     const app = express();
     app.use(express.json({ limit: '20mb' }));
+    // Use the real Mongo session store (not the default MemoryStore) so
+    // session persistence is actually exercised: pre-#26, storing a raw
+    // Mongoose ObjectId failed with "Unsupported BSON version" and the
+    // login 200 succeeded while checksession returned null.
+    store = new MongoDBStore({
+        uri: mongod.getUri(),
+        collection: 'testSessions',
+    });
     app.use(
         session({
             secret: 'test-secret',
             resave: false,
             saveUninitialized: false,
+            store,
         })
     );
     app.use('/en', approute);
@@ -63,6 +74,9 @@ test.before(async () => {
 
 test.after(async () => {
     await new Promise((resolve) => srv.close(resolve));
+    // The session store holds its own MongoClient; close it or the
+    // test runner hangs with the event loop kept alive.
+    if (store && store.client) await store.client.close();
     await mongoose.disconnect();
     await mongod.stop();
 });
@@ -162,6 +176,26 @@ test('reviewreport moves report once and updates the note', async () => {
         note: 'x',
     });
     assert.equal(unknown.status, 404);
+});
+
+test('caretaker can view a linked doctor (string session id vs Mixed array)', async () => {
+    // Regression: with oldageid stored as a string, the caretaker branch
+    // of getDoctorInfo must not rely on DB equality against
+    // doctor.caretaker[].id (Mixed: may hold ObjectIds written pre-#26).
+    const { doctor } = require('../Schema.js');
+    const doc = await doctor.findOne({ email: 'doc@example.com' });
+    assert.ok(doc);
+
+    jar.cookie = '';
+    const login = await post('/en/logincaretaker', {
+        email: 'home@example.com',
+        password: 'password123',
+    });
+    assert.equal(login.status, 200);
+
+    const info = await get(`/en/getdoctorinfo?id=${String(doc._id)}`);
+    assert.equal(info.status, 200);
+    assert.equal(String(info.json._id), String(doc._id));
 });
 
 test('fresh reports (even legacy ones without doctorNotes) show in getreports', async () => {
