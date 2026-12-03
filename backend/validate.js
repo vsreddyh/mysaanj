@@ -35,7 +35,15 @@ const validateSetPatient = [
 
 const validateReviewReport = [
     body('id').isMongoId().withMessage('id must be an ObjectId'),
-    body('note').optional().isString().isLength({ max: 2000 }),
+    // An empty note would mark the report verified with no medical advice
+    // while the doctor queue (doctorNotes in ['', null]) keeps listing it.
+    // trim() sanitizes in place, so whitespace-only notes fail min: 1 and
+    // the controller stores the trimmed note.
+    body('note')
+        .isString()
+        .trim()
+        .isLength({ min: 1, max: 2000 })
+        .withMessage('note must be 1-2000 chars'),
     failOnInvalid,
 ];
 

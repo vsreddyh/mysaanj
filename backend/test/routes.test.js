@@ -103,6 +103,20 @@ test('validation rejects bad input before touching the DB', async () => {
         assert.equal(badReview.status, 400);
         assert.ok(badReview.json.details.includes('id'));
 
+        // Regression for #31: empty/missing/whitespace-only notes must be
+        // rejected - an empty note verifies the report with no medical
+        // advice while the queue keeps listing it.
+        const validId = '6687cc90dfb46fdd2abb5006';
+        for (const body of [
+            { id: validId, note: '' },
+            { id: validId, note: '   ' },
+            { id: validId },
+        ]) {
+            const r = await post(base, '/en/reviewreport', body);
+            assert.equal(r.status, 400);
+            assert.ok(r.json.details.includes('note'));
+        }
+
         const badUpload = await post(base, '/en/upload', {
             file: '!!!not-base64!!!',
             filename: '',
