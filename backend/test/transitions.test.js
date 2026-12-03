@@ -99,6 +99,15 @@ test('signup -> login -> wrong password 401, session scoped', async () => {
     assert.equal(good.status, 200);
     const session = await get('/en/checksession');
     assert.equal(session.json.type, 'Caretaker');
+    // Regression for #26: the id must be stored as a string. A raw
+    // Mongoose ObjectId (bson 7) makes connect-mongodb-session fail with
+    // "Unsupported BSON version", so login 200s while the session is
+    // never persisted and checksession returns null.
+    assert.equal(typeof session.json.oldageid, 'string');
+    assert.equal(
+        session.json.oldageid,
+        String((await oldAgeHome.findOne({ email: 'home@example.com' }))._id)
+    );
 });
 
 test('reviewreport moves report once and updates the note', async () => {
