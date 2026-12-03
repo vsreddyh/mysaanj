@@ -23,39 +23,60 @@ export default function NewReport({ navigation, route }) {
         setname(info?.name);
     }, [info]);
 
-    const convertFileToBase64 = async (uri) => {
+    // Derive a filesystem-safe cache filename for a picked document.
+    // The picker may hand back a content:// URI whose last path segment is
+    // URL-encoded provider state (e.g. "raw%3A%2Fstorage%2F..."), which must
+    // never be used as a filename. Prefer the asset's real name instead.
+    const safeCacheFileName = (asset) => {
+        const raw =
+            (asset && asset.name) || (asset && asset.uri
+                ? String(asset.uri).split('/').pop()
+                : '');
+        let decoded = String(raw || '');
+        try {
+            decoded = decodeURIComponent(decoded);
+        } catch {
+            // keep the raw value when it isn't percent-encoded
+        }
+        const base = decoded.split('/').pop().split('\\').pop().trim();
+        const safe = base.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 100);
+        return safe || `report-${Date.now()}.pdf`;
+    };
+
+    const convertFileToBase64 = async (asset) => {
+        const uri = asset && asset.uri;
         if (!uri) {
             throw new Error('Invalid file URI provided');
         }
 
         console.log(uri);
 
-        try {
-            // Define the local path where you want to copy the file
-            const fileName = uri.split('/').pop(); // Extracts the file name from the URI
-            const destUri = `${FileSystem.documentDirectory}${fileName}`;
-
-            // Copy the file from the content URI to the app's local file system
+        // The picker may still hand back a content:// URI (seen on Android
+        // 15 even with copyToCacheDirectory); only those need to be copied
+        // into our own cache directory first. file:// URIs are read directly.
+        let sourceUri = uri;
+        if (!uri.startsWith('file://')) {
+            const destUri = `${FileSystem.cacheDirectory}${safeCacheFileName(asset)}`;
             await FileSystem.copyAsync({
                 from: uri,
                 to: destUri,
             });
-
-            // Read the file and convert it to Base64
-            const base64String = await FileSystem.readAsStringAsync(destUri, {
-                encoding: FileSystem.EncodingType.Base64,
-            });
-
-            return base64String;
-        } catch (error) {
-            console.error('Error converting file to Base64:', error);
+            sourceUri = destUri;
         }
+
+        // Read the file and convert it to Base64 (throws on failure so the
+        // caller can surface the "Could not read the file" toast).
+        return FileSystem.readAsStringAsync(sourceUri, {
+            encoding: FileSystem.EncodingType.Base64,
+        });
     };
 
     const pickDocument = async () => {
         const options = {
             type: 'application/pdf',
-            copyToCacheDirectory: false,
+            // Copy the picked file into our cache dir so we always get a
+            // readable file:// URI, even for content:// provider URIs.
+            copyToCacheDirectory: true,
         };
 
         let result;
@@ -73,9 +94,9 @@ export default function NewReport({ navigation, route }) {
         }
 
         if (result.canceled === false) {
-            const uri = result.assets[0].uri;
+            const asset = result.assets[0];
             try {
-                const base64String = await convertFileToBase64(uri);
+                const base64String = await convertFileToBase64(asset);
                 if (!base64String) {
                     throw new Error('Empty conversion result');
                 }
