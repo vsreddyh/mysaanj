@@ -57,6 +57,10 @@ export default function NewReport({ navigation, route }) {
         let sourceUri = uri;
         if (!uri.startsWith('file://')) {
             const destUri = `${FileSystem.cacheDirectory}${safeCacheFileName(asset)}`;
+            // The destination is deterministic per filename, so a re-pick
+            // of the same (or same-named) file would fail on an existing
+            // destination: copyAsync does not overwrite. Clear it first.
+            await FileSystem.deleteAsync(destUri, { idempotent: true });
             await FileSystem.copyAsync({
                 from: uri,
                 to: destUri,
@@ -74,8 +78,10 @@ export default function NewReport({ navigation, route }) {
     const pickDocument = async () => {
         const options = {
             type: 'application/pdf',
-            // Copy the picked file into our cache dir so we always get a
-            // readable file:// URI, even for content:// provider URIs.
+            // Ask the picker for a cache copy. Note this does not guarantee
+            // a file:// URI: on Android a content:// URI may still be
+            // returned (observed on API 35), which the branch in
+            // convertFileToBase64 handles by copying into our cache dir.
             copyToCacheDirectory: true,
         };
 
