@@ -12,8 +12,13 @@ import ReportCard from '../components/ReportCard.jsx';
 import Disclaimer from '../components/Disclaimer';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function ReviewReport({ navigation, route }) {
     const ready = useRequireSession(navigation, 'Doctor');
+    // Edge-to-edge (Android 15+): the system nav bar covers the bottom of
+    // the screen. Bottom inset padding both lifts the content and makes it
+    // scrollable, so SUBMIT can be scrolled above the nav bar.
+    const insets = useSafeAreaInsets();
     const { data } = route.params ?? {};
     const [patient, setpatient] = useState(true);
     const [DOB, setDOB] = useState(null);
@@ -96,7 +101,11 @@ export default function ReviewReport({ navigation, route }) {
         patient &&
         reportdata && (
             <ScrollView
-                contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
+                contentContainerStyle={{
+                    flexGrow: 1,
+                    alignItems: 'center',
+                    paddingBottom: insets.bottom + 24,
+                }}
                 className='w-screen pl-2'
             >
                 <View className='w-full ml-5 mt-2'>
