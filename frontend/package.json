@@ -33,7 +33,6 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-blob-util": "^1.2.0",
-    "react-native-date-picker": "^5.0.13",
     "react-native-dotenv": "^5.0.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-indicators": "^0.17.0",
