@@ -1,6 +1,6 @@
 import { BackHandler, Alert, StatusBar } from 'react-native';
 import Home from './screens/Home';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import DiagonalRender from './screens/DiagonalRender';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -18,8 +18,11 @@ import Signup from './screens/Signup';
 import About from './screens/About';
 import Feedback from './screens/Feedback';
 import PDF from './components/Pdf';
+// Module scope: creating the navigator inside App would make a new
+// component type on every re-render and could reset navigation state.
+const Stack = createNativeStackNavigator();
 export default function App() {
-    const Stack = createNativeStackNavigator();
+    const navigationRef = useRef(null);
     const linking = {
         prefixes: ['mysaanj://', 'exp://', 'http://localhost:8081'],
         config: {
@@ -43,7 +46,12 @@ export default function App() {
     };
     useEffect(() => {
         const backAction = () => {
-            Alert.alert('Hold on!', 'Are you sure you want to go back?', [
+            // Deep in the stack, let React Navigation pop the screen.
+            // Only at the root (nothing to go back to) offer to exit.
+            if (navigationRef.current?.canGoBack()) {
+                return false;
+            }
+            Alert.alert('Hold on!', 'Are you sure you want to exit the app?', [
                 {
                     text: 'Cancel',
                     onPress: () => null,
@@ -59,11 +67,11 @@ export default function App() {
             backAction
         );
 
-        return;
-    });
+        return () => backHandler.remove();
+    }, []);
     return (
         <SafeAreaProvider>
-            <NavigationContainer linking={linking}>
+            <NavigationContainer ref={navigationRef} linking={linking}>
             {/* RN 0.87+ removed StatusBar backgroundColor/translucent (Android
             is edge-to-edge now); barStyle still applies. */}
         <StatusBar barStyle='light-content' />
