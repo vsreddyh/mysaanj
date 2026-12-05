@@ -73,8 +73,15 @@ export default function ReviewReport({ navigation, route }) {
             if (response.data === 'reviewed') {
                 // Return to the list the doctor came from. navigate('Doctor')
                 // would push a duplicate list on top of DReport, so BACK
-                // lands back on the just-reviewed report (#50).
-                navigation.goBack();
+                // lands back on the just-reviewed report (#50). A deep link
+                // can open DReport with nothing below it, where goBack() is
+                // a no-op - fall back to replacing with the list so the
+                // success is visible instead of stranding the user.
+                if (navigation.canGoBack()) {
+                    navigation.goBack();
+                } else {
+                    navigation.replace('Doctor');
+                }
             } else {
                 console.log('review failed', response.data);
                 setSubmitError('Could not submit the review. Try again.');
@@ -116,7 +123,7 @@ export default function ReviewReport({ navigation, route }) {
             >
                 <View className='w-full ml-5 mt-2'>
                     <TouchableOpacity
-                        onPress={() => navigation.navigate('Doctor')}
+                        onPress={() => navigation.goBack()}
                     >
                         <Image source={require('../assets/leftarrow.png')} />
                     </TouchableOpacity>
