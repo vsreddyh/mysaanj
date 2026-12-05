@@ -106,6 +106,9 @@ export default function ReviewReport({ navigation, route }) {
                     alignItems: 'center',
                     paddingBottom: insets.bottom + 24,
                 }}
+                // The note field opens the keyboard; without this the first
+                // SUBMIT tap only dismisses the keyboard and never submits.
+                keyboardShouldPersistTaps='handled'
                 className='w-screen pl-2'
             >
                 <View className='w-full ml-5 mt-2'>
