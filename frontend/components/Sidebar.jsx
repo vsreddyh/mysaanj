@@ -90,27 +90,25 @@ export default function CSidebar({ drawer, navigation,
         );
     }
     return (
-        caretaker &&
-        cdetails && (
-            <View>
-                <View className='w-full h-screen bg-white' style={{ paddingTop: insets.top }}>
-                    <View className='w-full h-[20%]'>
-                        <TouchableOpacity
-                            onPress={() => drawer.current?.closeDrawer()}
-                            className='w-[25%] h-[25%] m-2 mt-4'
-                        >
-                            <Image
-                                source={require('../assets/leftarrow.png')}
-                                className='w-full h-full object-contain'
-                            />
-                        </TouchableOpacity>
-                        <View className='flex justify-center items-center h-[75%]'>
-                            <Text className='text-xl font-semibold'>
-                                {cdetails.name}
-                            </Text>
-                            <Text className=''>Key:- {caretaker.key}</Text>
-                        </View>
+        <View>
+            <View className='w-full h-screen bg-white' style={{ paddingTop: insets.top }}>
+                <View className='w-full h-[20%]'>
+                    <TouchableOpacity
+                        onPress={() => drawer.current?.closeDrawer()}
+                        className='w-[25%] h-[25%] m-2 mt-4'
+                    >
+                        <Image
+                            source={require('../assets/leftarrow.png')}
+                            className='w-full h-full object-contain'
+                        />
+                    </TouchableOpacity>
+                    <View className='flex justify-center items-center h-[75%]'>
+                        <Text className='text-xl font-semibold'>
+                            {cdetails?.name ?? 'Loading…'}
+                        </Text>
+                        <Text className=''>Key:- {caretaker?.key ?? '…'}</Text>
                     </View>
+                </View>
                     <View className='flex w-full h-[80%] bg-blue-600'>
                         <TouchableOpacity
                             className='flex-row items-center p-2 h-[7%] w-full'
@@ -162,9 +160,9 @@ export default function CSidebar({ drawer, navigation,
                                 </View>
                             </TouchableWithoutFeedback>
                         </View>
-                        {dropdown && caretaker && (
+                        {dropdown && (
                             <View className='flex h-fit ml-6 w-full'>
-                                {(caretaker.doctors || []).map((doctor, index) => (
+                                {(caretaker?.doctors || []).map((doctor, index) => (
                                     <View
                                         key={index}
                                         className='flex-row items-center h-fit w-[90%]'
@@ -237,6 +235,5 @@ export default function CSidebar({ drawer, navigation,
                     </View>
                 </View>
             </View>
-        )
     );
 }

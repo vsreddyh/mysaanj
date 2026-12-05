@@ -5,13 +5,14 @@ import {
     View,
     RefreshControl,
     Text,
+    BackHandler,
 } from 'react-native';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Searchbar4 from '../components/Searchbar4';
 import ReportCardD from '../components/ReportCardD';
 import Dsidebar from '../components/Dsidebar';
 const { width, height } = Dimensions.get('window');
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 import Addkey from '../components/addkey';
@@ -31,6 +32,25 @@ export default function Doctor({ navigation, route }) {
     const [loadError, setLoadError] = useState(null);
     const [addkey, setaddkey] = useState(false);
     const [query, setQuery] = useState('');
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    // BACK with an open drawer closes only the drawer (this subscribes
+    // after App's handler, so it runs first; returning false falls through
+    // to the root-exit logic there).
+    useFocusEffect(
+        useCallback(() => {
+            const sub = BackHandler.addEventListener(
+                'hardwareBackPress',
+                () => {
+                    if (drawerOpen) {
+                        drawer.current?.closeDrawer();
+                        return true;
+                    }
+                    return false;
+                }
+            );
+            return () => sub.remove();
+        }, [drawerOpen])
+    );
     const normalizedQuery = query.trim().toLowerCase();
     const filteredList = (list || []).filter((item) => {
         if (!normalizedQuery) return true;
@@ -63,6 +83,8 @@ export default function Doctor({ navigation, route }) {
             ref={drawer}
             drawerWidth={(2 * width) / 3}
             drawerPosition='left'
+            onDrawerOpen={() => setDrawerOpen(true)}
+            onDrawerClose={() => setDrawerOpen(false)}
             renderNavigationView={() => (
                 <Dsidebar
                     drawer={drawer}
