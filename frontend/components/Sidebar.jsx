@@ -170,12 +170,18 @@ export default function CSidebar({ drawer, navigation,
                                         <Text className='text-base text-white'>
                                             Dr.{doctor.name}
                                         </Text>
-                                        <TouchableWithoutFeedback onPress={()=>deletekey(doctor.id)}>
-                                        <Image
-                                            source={require('../assets/delete.png')}
-                                            className='absolute right-6  h-5 w-5'
-                                        />
-                                        </TouchableWithoutFeedback>
+                                        <TouchableOpacity
+                                            onPress={() => deletekey(doctor.id)}
+                                            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                                            accessibilityRole='button'
+                                            accessibilityLabel={`Remove Dr. ${doctor.name}`}
+                                            className='h-11 w-11 justify-center items-center ml-auto'
+                                        >
+                                            <Image
+                                                source={require('../assets/delete.png')}
+                                                className='h-5 w-5'
+                                            />
+                                        </TouchableOpacity>
                                     </View>
                                 ))}
                             </View>
