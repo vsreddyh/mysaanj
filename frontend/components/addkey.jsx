@@ -23,7 +23,10 @@ export default function Addkey({ setaddkey }) {
         }
     }
     return (
-        <View className='flex items-center justify-center z-2 absolute w-full h-full bg-blue-600 opacity-80'>
+        // Opacity lives on the backdrop sibling only: putting it on the
+        // positioning parent would bleed through into the dialog itself.
+        <View className='flex items-center justify-center z-2 absolute w-full h-full'>
+            <View className='absolute w-full h-full bg-blue-600 opacity-80' />
             <View className='bg-white h-fit w-56 '>
                 <View className='flex items-center'>
                     <Text className='text-base'>Add Old Age Home Key</Text>

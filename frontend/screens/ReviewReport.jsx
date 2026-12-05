@@ -166,6 +166,9 @@ export default function ReviewReport({ navigation, route }) {
                     <TouchableOpacity
                         className='h-fit w-fit'
                         onPress={() => setshowprecautions(!showprecautions)}
+                        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                        accessibilityRole='button'
+                        accessibilityLabel='Toggle precautions'
                     >
                         <Image
                             source={
@@ -194,6 +197,9 @@ export default function ReviewReport({ navigation, route }) {
                         onPress={() =>
                             setshowpossiblediseases(!showpossiblediseases)
                         }
+                        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                        accessibilityRole='button'
+                        accessibilityLabel='Toggle possible diseases'
                     >
                         <Image
                             source={

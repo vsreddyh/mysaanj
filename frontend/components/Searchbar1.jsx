@@ -22,13 +22,17 @@ export default function Searchbar1({drawer,navigation,query,onQueryChange,onSear
             </TouchableOpacity>
             <View className="h-[50%] items-center w-[50%] rounded-3xl flex-row bg-white m-2">
                 <TextInput
-                    className="m-1.5 h-[100%] w-[73%] text-xl text-black"
+                    className="m-1.5 h-[100%] w-[73%] text-lg text-black"
                     placeholder={"Search patients"}
                     value={query ?? ''}
                     onChangeText={onQueryChange}
                     onSubmitEditing={submitSearch}
                     returnKeyType="search"
                     accessibilityLabel="Search patients"
+                    // Android adds extra font padding inside TextInput, which
+                    // clipped glyph tops/bottoms in this fixed-height pill.
+                    includeFontPadding={false}
+                    textAlignVertical="center"
                 />
                 <TouchableOpacity
                     className="h-[90%] w-[17%] justify-center items-center"
