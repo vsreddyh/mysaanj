@@ -29,6 +29,18 @@ export default function ReviewReport({ navigation, route }) {
     const [showwarning, setshowwarnig] = useState(false);
     const [submitError, setSubmitError] = useState(null);
     const [loadError, setLoadError] = useState(null);
+    // Return to the list the doctor came from. navigate('Doctor') would push
+    // a duplicate list on top of DReport, so BACK lands back on the
+    // just-reviewed report (#50). A deep link can open DReport with nothing
+    // below it, where goBack() is a silent no-op - fall back to replacing
+    // with the list so the user is never stranded.
+    const goBackToDoctorList = () => {
+        if (navigation.canGoBack()) {
+            navigation.goBack();
+        } else {
+            navigation.replace('Doctor');
+        }
+    };
     useEffect(() => {
         if (!ready) {
             return;
@@ -71,7 +83,7 @@ export default function ReviewReport({ navigation, route }) {
                 { id: reportdata._id, note: note }
             );
             if (response.data === 'reviewed') {
-                navigation.navigate('Doctor');
+                goBackToDoctorList();
             } else {
                 console.log('review failed', response.data);
                 setSubmitError('Could not submit the review. Try again.');
@@ -112,9 +124,7 @@ export default function ReviewReport({ navigation, route }) {
                 className='w-screen pl-2'
             >
                 <View className='w-full ml-5 mt-2'>
-                    <TouchableOpacity
-                        onPress={() => navigation.navigate('Doctor')}
-                    >
+                    <TouchableOpacity onPress={goBackToDoctorList}>
                         <Image source={require('../assets/leftarrow.png')} />
                     </TouchableOpacity>
                 </View>
