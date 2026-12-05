@@ -5,9 +5,9 @@ import {
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
-    ToastAndroid,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { showMessage } from './feedback';
 import { api } from '../api/client';
 export default function CSidebar({ drawer, navigation,
     isFocused,
@@ -41,7 +41,7 @@ export default function CSidebar({ drawer, navigation,
                 console.error(error);
                 setFetchError('Could not load the menu. Try again.');
                 if (caretaker) {
-                    ToastAndroid.show('Could not refresh the menu.', ToastAndroid.SHORT);
+                    showMessage('Could not refresh the menu.');
                 }
             }
         }
@@ -54,11 +54,11 @@ export default function CSidebar({ drawer, navigation,
                 setrefresh(!refresh)
                 onRefresh?.();
             } else {
-                ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
+                showMessage('Could not remove. Try again.');
             }
         } catch (error) {
             console.error(error);
-            ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
+            showMessage('Could not remove. Try again.');
         }
     }
     async function logout() {
@@ -69,11 +69,11 @@ export default function CSidebar({ drawer, navigation,
             if (response.data === true) {
                 navigation.replace('Home');
             } else {
-                ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
+                showMessage('Logout failed. Try again.');
             }
         } catch (error) {
             console.error(error);
-            ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
+            showMessage('Logout failed. Try again.');
         }
     }
     if (fetchError && !caretaker) {

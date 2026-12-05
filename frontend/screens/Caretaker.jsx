@@ -35,6 +35,12 @@ export default function Caretaker({ navigation, route }) {
     // empty state like the doctor list does.
     const [cards, setCards] = useState({});
     const [cardsLoading, setCardsLoading] = useState(false);
+    // First-fetch gate: the fetch effect runs after the first render, so on
+    // first paint cards={} with cardsLoading=false. Without this flag that
+    // paint would mount every card with initialInfo=null (each doing its own
+    // GET while the parent fetches the same rows = 2x GETs) and, with a
+    // query typed, briefly show the "No patients match" empty state.
+    const [summariesDone, setSummariesDone] = useState(false);
     useEffect(() => {
         if (!ready) {
             return;
@@ -57,6 +63,10 @@ export default function Caretaker({ navigation, route }) {
         if (!ready || !list || list.length === 0) {
             setCards({});
             setCardsLoading(false);
+            // No summaries to wait for: an empty list can render its empty
+            // state immediately, and a null list is still loading patients.
+            // Only mark done when there is no pending patient list.
+            setSummariesDone(!list || list.length === 0);
             return;
         }
         let cancelled = false;
@@ -87,6 +97,7 @@ export default function Caretaker({ navigation, route }) {
                 }
                 setCards(next);
                 setCardsLoading(false);
+                setSummariesDone(true);
             }
         }
         fetchCards();
@@ -112,10 +123,17 @@ export default function Caretaker({ navigation, route }) {
     });
     const showNoMatch =
         normalizedQuery.length > 0 &&
+        summariesDone &&
         !cardsLoading &&
         list &&
         list.length > 0 &&
         filteredList.length === 0;
+    // First paint after setlist happens before the summaries fetch effect
+    // runs: mounting cards then would double-fetch every row and flash a
+    // false empty state under a query. Render a loading row instead until
+    // the first summaries fetch resolves; cards then mount with data.
+    const waitingForSummaries =
+        list && list.length > 0 && !summariesDone;
     return (
         <DrawerLayoutAndroid
             ref={drawer}
@@ -146,6 +164,10 @@ export default function Caretaker({ navigation, route }) {
                         <Text>{loadError}</Text>
                         <Text>Try Refreshing</Text>
                     </View>
+                ) : waitingForSummaries ? (
+                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
+                        <Text>Loading patients…</Text>
+                    </View>
                 ) : showNoMatch ? (
                     <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
                         <Text>No patients match “{query.trim()}”.</Text>
@@ -159,6 +181,10 @@ export default function Caretaker({ navigation, route }) {
                             initialInfo={cards[String(patientinfo)] || null}
                         />
                     ))
+                ) : list === null ? (
+                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
+                        <Text>Loading patients…</Text>
+                    </View>
                 ) : (
                     <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
                         <Text>No Patients.</Text>
