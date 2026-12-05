@@ -5,13 +5,14 @@ import {
     View,
     RefreshControl,
     Text,
+    BackHandler,
 } from 'react-native';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Searchbar1 from '../components/Searchbar1';
 import PatientCard from '../components/PatientCard';
 import CSidebar from '../components/Sidebar';
 const { width, height } = Dimensions.get('window');
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 export default function Caretaker({ navigation, route }) {
@@ -29,6 +30,25 @@ export default function Caretaker({ navigation, route }) {
     const [list, setlist] = useState(null);
     const [loadError, setLoadError] = useState(null);
     const [query, setQuery] = useState('');
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    // BACK with an open drawer closes only the drawer (this subscribes
+    // after App's handler, so it runs first; returning false falls through
+    // to the root-exit logic there).
+    useFocusEffect(
+        useCallback(() => {
+            const sub = BackHandler.addEventListener(
+                'hardwareBackPress',
+                () => {
+                    if (drawerOpen) {
+                        drawer.current?.closeDrawer();
+                        return true;
+                    }
+                    return false;
+                }
+            );
+            return () => sub.remove();
+        }, [drawerOpen])
+    );
     // Card summaries for search filtering, keyed by String(id). Fetching
     // here lets us filter before rendering cards, so hidden patients never
     // mount (no per-hidden-card GET, no flash) and we can show an aggregate
@@ -139,6 +159,8 @@ export default function Caretaker({ navigation, route }) {
             ref={drawer}
             drawerWidth={(2 * width) / 3}
             drawerPosition={'left'}
+            onDrawerOpen={() => setDrawerOpen(true)}
+            onDrawerClose={() => setDrawerOpen(false)}
             renderNavigationView={() => (
                 <CSidebar drawer={drawer} navigation={navigation} 
                 isFocused={isFocused}

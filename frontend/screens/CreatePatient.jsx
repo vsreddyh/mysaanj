@@ -1,15 +1,35 @@
-import { ScrollView, DrawerLayoutAndroid, Dimensions, ToastAndroid } from 'react-native';
-import { useRef, useState, useEffect } from 'react';
+import { ScrollView, DrawerLayoutAndroid, Dimensions, ToastAndroid, BackHandler } from 'react-native';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import Searchbar2 from '../components/Searchbar2';
 import CSidebar from '../components/Sidebar';
 import PatientForm from '../components/PatientForm';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
+import { useFocusEffect } from '@react-navigation/native';
 const { width, height } = Dimensions.get('window');
 
 export default function CreatePatient({ navigation }) {
     const ready = useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    // BACK with an open drawer closes only the drawer (this subscribes
+    // after App's handler, so it runs first; returning false falls through
+    // to the root-exit logic there).
+    useFocusEffect(
+        useCallback(() => {
+            const sub = BackHandler.addEventListener(
+                'hardwareBackPress',
+                () => {
+                    if (drawerOpen) {
+                        drawer.current?.closeDrawer();
+                        return true;
+                    }
+                    return false;
+                }
+            );
+            return () => sub.remove();
+        }, [drawerOpen])
+    );
     const [save, setsave] = useState(false);
     const [ok, setok] = useState(false);
     const [info, setinfo] = useState({
@@ -63,6 +83,8 @@ export default function CreatePatient({ navigation }) {
             ref={drawer}
             drawerWidth={(2 * width) / 3}
             drawerPosition={'left'}
+            onDrawerOpen={() => setDrawerOpen(true)}
+            onDrawerClose={() => setDrawerOpen(false)}
             renderNavigationView={() => (
                 <CSidebar drawer={drawer} navigation={navigation} />
             )}

@@ -93,26 +93,24 @@ export default function Dsidebar({
         );
     }
     return (
-        doctor &&
-        ddetails && (
-            <View>
-                <View className='w-full h-screen bg-white' style={{ paddingTop: insets.top }}>
-                    <View className='w-full h-[20%]'>
-                        <TouchableOpacity
-                            onPress={() => drawer.current?.closeDrawer()}
-                            className='w-[25%] h-[25%] m-2 mt-4'
-                        >
-                            <Image
-                                source={require('../assets/leftarrow.png')}
-                                className='w-full h-full object-contain'
-                            />
-                        </TouchableOpacity>
-                        <View className='flex justify-center items-center h-[75%]'>
-                            <Text className='text-xl font-semibold'>
-                                Dr.{ddetails.name}
-                            </Text>
-                        </View>
+        <View>
+            <View className='w-full h-screen bg-white' style={{ paddingTop: insets.top }}>
+                <View className='w-full h-[20%]'>
+                    <TouchableOpacity
+                        onPress={() => drawer.current?.closeDrawer()}
+                        className='w-[25%] h-[25%] m-2 mt-4'
+                    >
+                        <Image
+                            source={require('../assets/leftarrow.png')}
+                            className='w-full h-full object-contain'
+                        />
+                    </TouchableOpacity>
+                    <View className='flex justify-center items-center h-[75%]'>
+                        <Text className='text-xl font-semibold'>
+                            Dr.{ddetails?.name ?? 'Loading…'}
+                        </Text>
                     </View>
+                </View>
                     <View className='flex w-full h-[80%] bg-blue-600'>
                         <TouchableOpacity
                             className='flex-row items-center p-2 h-[7%] w-full'
@@ -164,9 +162,9 @@ export default function Dsidebar({
                                 </View>
                             </TouchableWithoutFeedback>
                         </View>
-                        {dropdown && doctor && (
+                        {dropdown && (
                             <View className='flex h-fit ml-6 w-full'>
-                                {(doctor.caretaker || []).map((c, index) => (
+                                {(doctor?.caretaker || []).map((c, index) => (
                                     <View
                                         key={index}
                                         className='flex-row items-center h-fit w-[90%]'
@@ -239,6 +237,5 @@ export default function Dsidebar({
                     </View>
                 </View>
             </View>
-        )
     );
 }
