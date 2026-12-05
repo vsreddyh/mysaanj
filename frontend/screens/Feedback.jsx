@@ -6,9 +6,9 @@ import {
     Image,
     ScrollView,
     TextInput,
-    ToastAndroid,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { showMessage } from '../components/feedback';
 
 export default function Feedback({ navigation }) {
     const insets = useSafeAreaInsets();
@@ -16,11 +16,13 @@ export default function Feedback({ navigation }) {
 
     const submit = () => {
         if (!message.trim()) {
-            ToastAndroid.show('Please write some feedback first.', ToastAndroid.SHORT);
+            showMessage('Please write some feedback first.');
             return;
         }
         setMessage('');
-        ToastAndroid.show('Thanks for your feedback!', ToastAndroid.SHORT);
+        // No backend in this version: be explicit that nothing is sent/stored
+        // so the confirmation toast cannot read as "received by the team".
+        showMessage('Feedback is not sent or stored in this version.');
         navigation.goBack();
     };
 
@@ -47,7 +49,7 @@ export default function Feedback({ navigation }) {
                 <Text className='text-2xl font-bold'>Feedback</Text>
                 <Text className='text-base mt-3'>
                     Tell us what is working and what is not. Feedback is
-                    stored on this device only in this version.
+                    not sent or stored in this version.
                 </Text>
                 <View className='w-full mt-4 rounded-2xl bg-zinc-200 p-3 min-h-[140px]'>
                     <TextInput

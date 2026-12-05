@@ -59,8 +59,20 @@ const validateDeleteKey = [
 
 const validateUpdatePatient = [
     body('id').isMongoId().withMessage('id must be an ObjectId'),
-    body('chronics').optional().isString().isLength({ max: 2000 }),
-    body('Medications').optional().isString().isLength({ max: 2000 }),
+    // Same contract as review notes: trim in place so '' / '   ' fail
+    // min: 1 instead of wiping the field, and stored value is trimmed.
+    body('chronics')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ min: 1, max: 2000 })
+        .withMessage('chronics must be 1-2000 chars'),
+    body('Medications')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ min: 1, max: 2000 })
+        .withMessage('Medications must be 1-2000 chars'),
     failOnInvalid,
 ];
 

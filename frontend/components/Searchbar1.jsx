@@ -1,11 +1,18 @@
-import {View,Image, TouchableOpacity, TextInput, ToastAndroid} from "react-native";
+import {View,Image, TouchableOpacity, TextInput, Keyboard} from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-export default function Searchbar1({drawer,navigation,query,onQueryChange}) {
+import { showMessage } from './feedback';
+export default function Searchbar1({drawer,navigation,query,onQueryChange,onSearchSubmit}) {
     // Edge-to-edge (Android 15+): pad below the status bar so the header
     // controls stay visible and tappable.
     const insets = useSafeAreaInsets();
-    const showNoNotifications = () => {
-        ToastAndroid.show('No new notifications.', ToastAndroid.SHORT);
+    const showNotificationsUnavailable = () => {
+        showMessage('Notifications are not available in this version.');
+    };
+    const submitSearch = () => {
+        // Filtering is live via onChangeText; tapping the magnifier confirms
+        // the query (dismisses the keyboard) so the tap has visible effect.
+        onSearchSubmit?.(query ?? '');
+        Keyboard.dismiss();
     };
     return (
         <View className="w-full bg-blue-600 fixed" style={{ paddingTop: insets.top }}>
@@ -19,19 +26,20 @@ export default function Searchbar1({drawer,navigation,query,onQueryChange}) {
                     placeholder={"Search patients"}
                     value={query ?? ''}
                     onChangeText={onQueryChange}
+                    onSubmitEditing={submitSearch}
                     returnKeyType="search"
                     accessibilityLabel="Search patients"
                 />
                 <TouchableOpacity
                     className="h-[90%] w-[17%] justify-center items-center"
-                    onPress={() => onQueryChange?.(query ?? '')}
+                    onPress={submitSearch}
                     accessibilityRole="button"
                     accessibilityLabel="Search"
                 >
                     <Image source={require('../assets/Search.png')} className="object-contain h-full w-full"/>
                 </TouchableOpacity>
             </View>
-            <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={showNoNotifications} accessibilityRole="button" accessibilityLabel="Notifications">
+            <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={showNotificationsUnavailable} accessibilityRole="button" accessibilityLabel="Notifications">
                 <Image source={require('../assets/Bell.png')} className="object-contain h-full w-full"/>
             </TouchableOpacity>
             <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={() => navigation.navigate('CreatePatient')} accessibilityRole="button" accessibilityLabel="Add patient">

@@ -1,37 +1,59 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
-export default function PatientCard({ patientinfo, navigation, searchQuery }) {
-    const [totinfo, settotinfo] = useState(null);
-    const [age, setage] = useState(null);
-    const [a, seta] = useState(new Date());
+export default function PatientCard({ patientinfo, navigation, initialInfo }) {
+    const [totinfo, settotinfo] = useState(initialInfo || null);
+    const [age, setage] = useState(() => {
+        if (initialInfo?.DOB) {
+            const f = new Date(initialInfo.DOB);
+            if (!Number.isNaN(f.getTime())) {
+                return new Date().getFullYear() - f.getFullYear();
+            }
+        }
+        return null;
+    });
     const [loadError, setLoadError] = useState(false);
     useEffect(() => {
+        // When the list screen already fetched this card for search
+        // filtering, reuse it instead of issuing a second GET per card.
+        if (initialInfo) {
+            settotinfo(initialInfo);
+            const f = new Date(initialInfo.DOB);
+            if (!Number.isNaN(f.getTime())) {
+                setage(new Date().getFullYear() - f.getFullYear());
+            }
+            return;
+        }
+        let cancelled = false;
         async function x() {
             try {
                 const response = await api.get(
                     `/en/getpatientcard?id=${patientinfo}`
                 );
+                if (cancelled) {
+                    return;
+                }
                 settotinfo(response.data);
                 const f = new Date(response.data.DOB);
-                setage(a.getFullYear() - f.getFullYear());
+                setage(new Date().getFullYear() - f.getFullYear());
             } catch (error) {
                 console.log(error);
-                setLoadError(true);
+                if (!cancelled) {
+                    setLoadError(true);
+                }
             }
         }
         x();
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [patientinfo, initialInfo]);
     if (loadError) {
         return (
             <View className='flex justify-around mt-2 items-center bg-zinc-300 rounded-3xl w-[85%] h-fit py-4'>
                 <Text className='text-xs'>Failed to load patient.</Text>
             </View>
         );
-    }
-    const q = (searchQuery || '').trim().toLowerCase();
-    if (q && totinfo && !(totinfo.name || '').toLowerCase().includes(q)) {
-        return null;
     }
     return (
         totinfo && (

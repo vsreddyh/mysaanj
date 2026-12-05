@@ -7,10 +7,10 @@ import {
     TouchableOpacity,
     TextInput,
     RefreshControl,
-    ToastAndroid,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import ReportCard from './ReportCard';
+import { showMessage } from './feedback';
 import { api } from '../api/client';
 export default function PatientInfo({ navigation, info, ready }) {
     const [data, setdata] = useState(info);
@@ -68,6 +68,10 @@ export default function PatientInfo({ navigation, info, ready }) {
             return;
         }
         const value = draftValue.trim();
+        if (!value) {
+            showMessage('Value cannot be empty.');
+            return;
+        }
         setSaving(true);
         try {
             const response = await api.post('/en/updatepatient', {
@@ -77,12 +81,11 @@ export default function PatientInfo({ navigation, info, ready }) {
             setdata(response.data);
             setEditingField(null);
             setDraftValue('');
-            ToastAndroid.show('Saved.', ToastAndroid.SHORT);
+            showMessage('Saved.');
         } catch (error) {
             console.error(error);
-            ToastAndroid.show(
-                'Could not save. Try again.',
-                ToastAndroid.SHORT
+            showMessage(
+                'Could not save. Try again.'
             );
         } finally {
             setSaving(false);
@@ -136,7 +139,9 @@ export default function PatientInfo({ navigation, info, ready }) {
                 </View>
             ) : (
                 <View className='flex w-[75%] ml-8'>
-                    <Text className='text-base'>{data[field] || '—'}</Text>
+                    <Text className='text-base'>
+                        {(data[field] || '').trim() ? data[field] : '—'}
+                    </Text>
                 </View>
             )}
         </View>
