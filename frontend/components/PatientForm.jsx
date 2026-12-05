@@ -15,48 +15,58 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
     const [open, setOpen] = useState(false);
     const [formatDate, setFormatDate] = useState('');
     useEffect(() => {
-        if (save) {
-            if (info.name && info.name.length > 3) {
-                if (date.getFullYear() - info.DOB.getFullYear() > 40) {
-                    if (info.chronics == null) {
-                        setinfo((prevData) => ({
-                            ...prevData,
-                            chronics: 'None',
-                        }));
-                    }
-                    if (info.Medications == null) {
-                        setinfo((prevData) => ({
-                            ...prevData,
-                            Medications: 'None',
-                        }));
-                    }
-                    if (
-                        info.weight &&
-                        !isNaN(info.weight) &&
-                        parseInt(info.weight) > 15
-                    ) {
-                        setok(true);
-                    } else {
-                        ToastAndroid.show(
-                            'Weight should be a number and greater than 15',
-                            ToastAndroid.SHORT
-                        );
-                        setsave(false);
-                    }
-                } else {
-                    ToastAndroid.show(
-                        'Age should be greater than 40',
-                        ToastAndroid.SHORT
-                    );
-                    setsave(false);
-                }
-            } else {
-                ToastAndroid.show(
-                    'Name should be greater than 3 characters',
-                    ToastAndroid.SHORT
-                );
-                setsave(false);
-            }
+        if (!save) {
+            return;
+        }
+        // Trimmed, in fixed priority order, so one SAVE produces exactly one
+        // toast for the first failing check. A whitespace-only name used to
+        // pass the length check and fail later on age (default DOB is today),
+        // showing the wrong message first.
+        const trimmedName = (info.name || '').trim();
+        if (trimmedName.length <= 3) {
+            ToastAndroid.show(
+                'Name should be greater than 3 characters',
+                ToastAndroid.SHORT
+            );
+            setsave(false);
+            return;
+        }
+        // Fresh "now": the date picker state below is only the picker's
+        // displayed value, not the age basis.
+        const ageYears =
+            new Date().getFullYear() - new Date(info.DOB).getFullYear();
+        if (!(ageYears > 40)) {
+            ToastAndroid.show(
+                'Age should be greater than 40',
+                ToastAndroid.SHORT
+            );
+            setsave(false);
+            return;
+        }
+        if (info.chronics == null) {
+            setinfo((prevData) => ({
+                ...prevData,
+                chronics: 'None',
+            }));
+        }
+        if (info.Medications == null) {
+            setinfo((prevData) => ({
+                ...prevData,
+                Medications: 'None',
+            }));
+        }
+        if (
+            info.weight &&
+            !isNaN(info.weight) &&
+            parseInt(info.weight) > 15
+        ) {
+            setok(true);
+        } else {
+            ToastAndroid.show(
+                'Weight should be a number and greater than 15',
+                ToastAndroid.SHORT
+            );
+            setsave(false);
         }
     }, [save]);
     useEffect(() => {
@@ -110,6 +120,9 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
                                 if (!selectedDate) {
                                     return;
                                 }
+                                // Keep the picker's displayed value in sync
+                                // with the chosen DOB (it fed the age check).
+                                setDate(selectedDate);
                                 setinfo((prevData) => ({
                                     ...prevData,
                                     DOB: selectedDate,

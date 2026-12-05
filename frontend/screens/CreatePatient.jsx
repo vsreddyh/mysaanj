@@ -46,7 +46,9 @@ export default function CreatePatient({ navigation }) {
             const savepatient = async () => {
                 const response = await api.post(
                     '/en/setPatient',
-                    info
+                    // Store the trimmed name the validation approved, not
+                    // surrounding whitespace (#51).
+                    { ...info, name: info.name.trim() }
                 );
                 return response.data;
             };
