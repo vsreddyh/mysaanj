@@ -31,7 +31,10 @@ Expo app ──► Express /en/* ──┬──► MongoDB (patients, reports, 
   `Patient`, `NewReport`, `Doctor`, `Report`, `DReport` (review),
   `Pdf`. Protected screens redirect logged-out users to Home via
   `useRequireSession` (deep links to them without params/session land on
-  Home or an error view, never a blank screen).
+  Home or an error view, never a blank screen). The app scheme is `mysaanj`
+  (`frontend/app.json`), matching the `mysaanj://` prefix in
+  `frontend/App.js` — e.g. `mysaanj://home` opens Home; other routes follow
+  the linking config there.
 
 ## Setup
 
