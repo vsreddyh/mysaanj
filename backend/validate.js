@@ -57,6 +57,25 @@ const validateDeleteKey = [
     failOnInvalid,
 ];
 
+const validateUpdatePatient = [
+    body('id').isMongoId().withMessage('id must be an ObjectId'),
+    // Same contract as review notes: trim in place so '' / '   ' fail
+    // min: 1 instead of wiping the field, and stored value is trimmed.
+    body('chronics')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ min: 1, max: 2000 })
+        .withMessage('chronics must be 1-2000 chars'),
+    body('Medications')
+        .optional()
+        .isString()
+        .trim()
+        .isLength({ min: 1, max: 2000 })
+        .withMessage('Medications must be 1-2000 chars'),
+    failOnInvalid,
+];
+
 const validateUpload = [
     body('file').isString().isBase64().withMessage('file must be base64'),
     body('filename').isString().isLength({ min: 1, max: 200 }),
@@ -71,5 +90,6 @@ module.exports = {
     validateReviewReport,
     validateKey,
     validateDeleteKey,
+    validateUpdatePatient,
     validateUpload,
 };

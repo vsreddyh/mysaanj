@@ -5,9 +5,9 @@ import {
     Text,
     TouchableOpacity,
     TouchableWithoutFeedback,
-    ToastAndroid,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { showMessage } from './feedback';
 import { api } from '../api/client';
 export default function CSidebar({ drawer, navigation,
     isFocused,
@@ -41,7 +41,7 @@ export default function CSidebar({ drawer, navigation,
                 console.error(error);
                 setFetchError('Could not load the menu. Try again.');
                 if (caretaker) {
-                    ToastAndroid.show('Could not refresh the menu.', ToastAndroid.SHORT);
+                    showMessage('Could not refresh the menu.');
                 }
             }
         }
@@ -54,11 +54,11 @@ export default function CSidebar({ drawer, navigation,
                 setrefresh(!refresh)
                 onRefresh?.();
             } else {
-                ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
+                showMessage('Could not remove. Try again.');
             }
         } catch (error) {
             console.error(error);
-            ToastAndroid.show('Could not remove. Try again.', ToastAndroid.SHORT);
+            showMessage('Could not remove. Try again.');
         }
     }
     async function logout() {
@@ -69,11 +69,11 @@ export default function CSidebar({ drawer, navigation,
             if (response.data === true) {
                 navigation.replace('Home');
             } else {
-                ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
+                showMessage('Logout failed. Try again.');
             }
         } catch (error) {
             console.error(error);
-            ToastAndroid.show('Logout failed. Try again.', ToastAndroid.SHORT);
+            showMessage('Logout failed. Try again.');
         }
     }
     if (fetchError && !caretaker) {
@@ -112,7 +112,15 @@ export default function CSidebar({ drawer, navigation,
                         </View>
                     </View>
                     <View className='flex w-full h-[80%] bg-blue-600'>
-                        <View className='flex-row items-center p-2 h-[7%] w-full'>
+                        <TouchableOpacity
+                            className='flex-row items-center p-2 h-[7%] w-full'
+                            onPress={() => {
+                                drawer.current?.closeDrawer();
+                                navigation.navigate('Caretaker');
+                            }}
+                            accessibilityRole='button'
+                            accessibilityLabel='Home'
+                        >
                             <View className='h-[100%] w-[10%]'>
                                 <Image
                                     source={require('../assets/home.png')}
@@ -122,7 +130,7 @@ export default function CSidebar({ drawer, navigation,
                             <Text className='text-base pl-1 text-white'>
                                 Home
                             </Text>
-                        </View>
+                        </TouchableOpacity>
                         <View className='flex-row p-2 h-[7%] w-full items-center'>
                             <TouchableWithoutFeedback
                                 className='flex w-full h-full'
@@ -174,7 +182,15 @@ export default function CSidebar({ drawer, navigation,
                                 ))}
                             </View>
                         )}
-                        <View className='flex-row p-2 items-center h-[7%] w-full'>
+                        <TouchableOpacity
+                            className='flex-row p-2 items-center h-[7%] w-full'
+                            onPress={() => {
+                                drawer.current?.closeDrawer();
+                                navigation.navigate('About');
+                            }}
+                            accessibilityRole='button'
+                            accessibilityLabel='About us'
+                        >
                             <View className='h-[100%] w-[10%]'>
                                 <Image
                                     source={require('../assets/info.png')}
@@ -184,8 +200,16 @@ export default function CSidebar({ drawer, navigation,
                             <Text className='text-base pl-1 text-white'>
                                 About us
                             </Text>
-                        </View>
-                        <View className='flex-row p-2 items-center h-[7%] w-full'>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            className='flex-row p-2 items-center h-[7%] w-full'
+                            onPress={() => {
+                                drawer.current?.closeDrawer();
+                                navigation.navigate('Feedback');
+                            }}
+                            accessibilityRole='button'
+                            accessibilityLabel='Feedback'
+                        >
                             <View className='h-[100%] w-[10%]'>
                                 <Image
                                     source={require('../assets/feedback.png')}
@@ -195,7 +219,7 @@ export default function CSidebar({ drawer, navigation,
                             <Text className='text-base pl-1 text-white'>
                                 Feedback
                             </Text>
-                        </View>
+                        </TouchableOpacity>
                         <TouchableOpacity
                             className='flex-row p-2 items-center h-[7%] w-full'
                             onPress={logout}
