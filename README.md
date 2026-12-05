@@ -108,7 +108,11 @@ linked.
 > fresh dev build, then start with a cleared cache:
 > `npx expo prebuild --clean`, rebuild the dev client, `npx expo start -c`.
 > A stale dev client or cached bundle fails at runtime even when the checks
-> above pass.
+> above pass. Note the app identity changed (`com.anonymous.frontend` ->
+> `com.saanjhsahayak.app`): existing installs do NOT upgrade — uninstall
+> the old `com.anonymous.frontend` build first, or you will end up with two
+> launcher icons and may test the old binary by mistake (it has no `mysaanj`
+> scheme, so deep links fail there).
 
 ### API hardening
 
