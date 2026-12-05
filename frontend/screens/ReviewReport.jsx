@@ -71,7 +71,10 @@ export default function ReviewReport({ navigation, route }) {
                 { id: reportdata._id, note: note }
             );
             if (response.data === 'reviewed') {
-                navigation.navigate('Doctor');
+                // Return to the list the doctor came from. navigate('Doctor')
+                // would push a duplicate list on top of DReport, so BACK
+                // lands back on the just-reviewed report (#50).
+                navigation.goBack();
             } else {
                 console.log('review failed', response.data);
                 setSubmitError('Could not submit the review. Try again.');
