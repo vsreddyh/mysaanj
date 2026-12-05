@@ -361,6 +361,29 @@ const reviewreport = async (req, res) => {
     }
 };
 
+const updatePatient = async (req, res) => {
+    try {
+        if (req.session.type !== 'Caretaker') {
+            return res.status(403).json({ error: 'Caretaker session required' });
+        }
+        const { id, chronics, Medications } = req.body;
+        if (chronics === undefined && Medications === undefined) {
+            return res.status(400).json({ error: 'Nothing to update' });
+        }
+        const access = await findAccessiblePatient(req.session, id);
+        if (!access) {
+            return res.status(404).json({ error: 'Patient not found' });
+        }
+        if (chronics !== undefined) access.patient.chronics = chronics;
+        if (Medications !== undefined) access.patient.Medications = Medications;
+        await access.patient.save();
+        res.json(access.patient);
+    } catch (error) {
+        logError(req, error);
+        res.status(500).json({ error: 'Failed to update patient' });
+    }
+};
+
 module.exports = {
     getReport,
     getPatient,
@@ -373,5 +396,6 @@ module.exports = {
     count,
     addkey,
     deletekey,
-    reviewreport
+    reviewreport,
+    updatePatient
 };

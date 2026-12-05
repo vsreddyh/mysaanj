@@ -114,7 +114,15 @@ export default function Dsidebar({
                         </View>
                     </View>
                     <View className='flex w-full h-[80%] bg-blue-600'>
-                        <View className='flex-row items-center p-2 h-[7%] w-full'>
+                        <TouchableOpacity
+                            className='flex-row items-center p-2 h-[7%] w-full'
+                            onPress={() => {
+                                drawer.current?.closeDrawer();
+                                navigation.navigate('Doctor');
+                            }}
+                            accessibilityRole='button'
+                            accessibilityLabel='Home'
+                        >
                             <View className='h-[100%] w-[10%]'>
                                 <Image
                                     source={require('../assets/home.png')}
@@ -124,7 +132,7 @@ export default function Dsidebar({
                             <Text className='text-base pl-1 text-white'>
                                 Home
                             </Text>
-                        </View>
+                        </TouchableOpacity>
                         <View className='flex-row p-2 h-[7%] w-full items-center'>
                             <TouchableWithoutFeedback
                                 className='flex w-full h-full'
@@ -176,7 +184,15 @@ export default function Dsidebar({
                                 ))}
                             </View>
                         )}
-                        <View className='flex-row p-2 items-center h-[7%] w-full'>
+                        <TouchableOpacity
+                            className='flex-row p-2 items-center h-[7%] w-full'
+                            onPress={() => {
+                                drawer.current?.closeDrawer();
+                                navigation.navigate('About');
+                            }}
+                            accessibilityRole='button'
+                            accessibilityLabel='About us'
+                        >
                             <View className='h-[100%] w-[10%]'>
                                 <Image
                                     source={require('../assets/info.png')}
@@ -186,8 +202,16 @@ export default function Dsidebar({
                             <Text className='text-base pl-1 text-white'>
                                 About us
                             </Text>
-                        </View>
-                        <View className='flex-row p-2 items-center h-[7%] w-full'>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            className='flex-row p-2 items-center h-[7%] w-full'
+                            onPress={() => {
+                                drawer.current?.closeDrawer();
+                                navigation.navigate('Feedback');
+                            }}
+                            accessibilityRole='button'
+                            accessibilityLabel='Feedback'
+                        >
                             <View className='h-[100%] w-[10%]'>
                                 <Image
                                     source={require('../assets/feedback.png')}
@@ -197,7 +221,7 @@ export default function Dsidebar({
                             <Text className='text-base pl-1 text-white'>
                                 Feedback
                             </Text>
-                        </View>
+                        </TouchableOpacity>
                         <TouchableOpacity
                             className='flex-row p-2 items-center h-[7%] w-full'
                             onPress={logout}

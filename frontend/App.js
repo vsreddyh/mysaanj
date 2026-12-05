@@ -15,6 +15,8 @@ import Doctor from './screens/Doctor';
 import ReviewReport from './screens/ReviewReport';
 import Login from './screens/Login';
 import Signup from './screens/Signup';
+import About from './screens/About';
+import Feedback from './screens/Feedback';
 import PDF from './components/Pdf';
 export default function App() {
     const Stack = createNativeStackNavigator();
@@ -33,6 +35,8 @@ export default function App() {
                 Report: '/report',
                 Doctor: '/doctor',
                 DReport: '/dreport',
+                About: '/about',
+                Feedback: '/feedback',
                 Pdf: '/pdf',
             },
         },
@@ -107,6 +111,8 @@ export default function App() {
                 />
                 <Stack.Screen name='Report' component={Report} />
                 <Stack.Screen name='DReport' component={ReviewReport} />
+                <Stack.Screen name='About' component={About} />
+                <Stack.Screen name='Feedback' component={Feedback} />
                 <Stack.Screen name='Pdf' component={PDF} />
             </Stack.Navigator>
             </NavigationContainer>

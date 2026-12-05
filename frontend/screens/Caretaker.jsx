@@ -28,6 +28,7 @@ export default function Caretaker({ navigation, route }) {
     const drawer = useRef(null);
     const [list, setlist] = useState(null);
     const [loadError, setLoadError] = useState(null);
+    const [query, setQuery] = useState('');
     useEffect(() => {
         if (!ready) {
             return;
@@ -61,7 +62,7 @@ export default function Caretaker({ navigation, route }) {
                 onRefresh={onRefresh}/>
             )}
         >
-            <Searchbar1 drawer={drawer} navigation={navigation} />
+            <Searchbar1 drawer={drawer} navigation={navigation} query={query} onQueryChange={setQuery} />
             <ScrollView
                 contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
                 className='w-screen'
@@ -85,6 +86,7 @@ export default function Caretaker({ navigation, route }) {
                             key={index}
                             patientinfo={patientinfo}
                             navigation={navigation}
+                            searchQuery={query}
                         />
                     ))
                 ) : (

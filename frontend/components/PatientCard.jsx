@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
-export default function PatientCard({ patientinfo, navigation }) {
+export default function PatientCard({ patientinfo, navigation, searchQuery }) {
     const [totinfo, settotinfo] = useState(null);
     const [age, setage] = useState(null);
     const [a, seta] = useState(new Date());
@@ -28,6 +28,10 @@ export default function PatientCard({ patientinfo, navigation }) {
                 <Text className='text-xs'>Failed to load patient.</Text>
             </View>
         );
+    }
+    const q = (searchQuery || '').trim().toLowerCase();
+    if (q && totinfo && !(totinfo.name || '').toLowerCase().includes(q)) {
+        return null;
     }
     return (
         totinfo && (

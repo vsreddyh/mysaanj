@@ -30,6 +30,13 @@ export default function Doctor({ navigation, route }) {
     const [list, setlist] = useState(null);
     const [loadError, setLoadError] = useState(null);
     const [addkey, setaddkey] = useState(false);
+    const [query, setQuery] = useState('');
+    const normalizedQuery = query.trim().toLowerCase();
+    const filteredList = (list || []).filter((item) => {
+        if (!normalizedQuery) return true;
+        const haystack = `${item?.patient || ''} ${item?.oldAgeHomeName || ''}`.toLowerCase();
+        return haystack.includes(normalizedQuery);
+    });
     useEffect(() => {
         if (!ready) {
             return;
@@ -70,6 +77,8 @@ export default function Doctor({ navigation, route }) {
                 drawer={drawer}
                 navigation={navigation}
                 setaddkey={setaddkey}
+                query={query}
+                onQueryChange={setQuery}
             />
             <ScrollView
                 contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
@@ -89,13 +98,19 @@ export default function Doctor({ navigation, route }) {
                         <Text>Try Refreshing</Text>
                     </View>
                 ) : list && list.length > 0 ? (
-                    list.map((report, index) => (
+                    filteredList.length > 0 ? (
+                    filteredList.map((report, index) => (
                         <ReportCardD
                             key={index}
                             report={report}
                             navigation={navigation}
                         />
                     ))
+                    ) : (
+                        <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
+                            <Text>No reports match “{query.trim()}”.</Text>
+                        </View>
+                    )
                 ) : (
                     <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
                         <Text>No Reports. Try Refreshing</Text>

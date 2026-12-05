@@ -57,6 +57,13 @@ const validateDeleteKey = [
     failOnInvalid,
 ];
 
+const validateUpdatePatient = [
+    body('id').isMongoId().withMessage('id must be an ObjectId'),
+    body('chronics').optional().isString().isLength({ max: 2000 }),
+    body('Medications').optional().isString().isLength({ max: 2000 }),
+    failOnInvalid,
+];
+
 const validateUpload = [
     body('file').isString().isBase64().withMessage('file must be base64'),
     body('filename').isString().isLength({ min: 1, max: 200 }),
@@ -71,5 +78,6 @@ module.exports = {
     validateReviewReport,
     validateKey,
     validateDeleteKey,
+    validateUpdatePatient,
     validateUpload,
 };

@@ -5,17 +5,21 @@ import {
     Image,
     ScrollView,
     TouchableOpacity,
+    TextInput,
     RefreshControl,
+    ToastAndroid,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import ReportCard from './ReportCard';
 import { api } from '../api/client';
 export default function PatientInfo({ navigation, info, ready }) {
     const [data, setdata] = useState(info);
-    const [editcontact, seteditcontact] = useState(false);
     const [date, setdate] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
     const [refreshFailed, setRefreshFailed] = useState(false);
+    const [editingField, setEditingField] = useState(null);
+    const [draftValue, setDraftValue] = useState('');
+    const [saving, setSaving] = useState(false);
     const isFocused = useIsFocused();
 
     const onRefresh = useCallback(() => {
@@ -48,6 +52,95 @@ export default function PatientInfo({ navigation, info, ready }) {
         }
         function1();
     }, [ready, refreshing, isFocused, info]);
+
+    const startEditing = (field) => {
+        setEditingField(field);
+        setDraftValue(data[field] || '');
+    };
+
+    const cancelEditing = () => {
+        setEditingField(null);
+        setDraftValue('');
+    };
+
+    const saveEditing = async () => {
+        if (!data?._id || editingField === null) {
+            return;
+        }
+        const value = draftValue.trim();
+        setSaving(true);
+        try {
+            const response = await api.post('/en/updatepatient', {
+                id: data._id,
+                [editingField]: value,
+            });
+            setdata(response.data);
+            setEditingField(null);
+            setDraftValue('');
+            ToastAndroid.show('Saved.', ToastAndroid.SHORT);
+        } catch (error) {
+            console.error(error);
+            ToastAndroid.show(
+                'Could not save. Try again.',
+                ToastAndroid.SHORT
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const renderEditableSection = (label, field) => (
+        <View>
+            <View className='w-[75%] flex-row mt-4 justify-between'>
+                <Text className='text-lg'>{label}:-</Text>
+                <TouchableOpacity
+                    onPress={() => startEditing(field)}
+                    accessibilityRole='button'
+                    accessibilityLabel={`Edit ${label}`}
+                >
+                    <Image source={require('../assets/edit.png')} />
+                </TouchableOpacity>
+            </View>
+            {editingField === field ? (
+                <View className='w-[75%] mt-2 rounded-2xl bg-zinc-200 p-2'>
+                    <TextInput
+                        className='w-full min-h-[60px] text-base text-black'
+                        multiline={true}
+                        value={draftValue}
+                        onChangeText={setDraftValue}
+                        placeholder={`Enter ${label.toLowerCase()}`}
+                        accessibilityLabel={`${label} input`}
+                    />
+                    <View className='flex-row justify-end mt-2'>
+                        <TouchableOpacity
+                            onPress={cancelEditing}
+                            disabled={saving}
+                            accessibilityRole='button'
+                            accessibilityLabel='Cancel editing'
+                            className='px-4 py-2'
+                        >
+                            <Text className='text-base'>Cancel</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            onPress={saveEditing}
+                            disabled={saving}
+                            accessibilityRole='button'
+                            accessibilityLabel={`Save ${label}`}
+                            className='px-4 py-2'
+                        >
+                            <Text className='text-base font-bold text-blue-700'>
+                                {saving ? 'Saving…' : 'Save'}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            ) : (
+                <View className='flex w-[75%] ml-8'>
+                    <Text className='text-base'>{data[field] || '—'}</Text>
+                </View>
+            )}
+        </View>
+    );
     return (
         <ScrollView
             contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
@@ -86,24 +179,8 @@ export default function PatientInfo({ navigation, info, ready }) {
             <View className='w-[75%] flex-row mt-4 justify-between items-center'>
                 <Text className='text-lg'>Phone:-{data.phone}</Text>
             </View>
-            <View className='w-[75%] flex-row mt-4 justify-between'>
-                <Text className='text-lg'>Known Health Conditions:-</Text>
-                <TouchableOpacity>
-                    <Image source={require('../assets/edit.png')} />
-                </TouchableOpacity>
-            </View>
-            <View className='flex w-[75%] ml-8'>
-                <Text className='text-base'>{data.chronics}</Text>
-            </View>
-            <View className='w-[75%] flex-row mt-4 justify-between'>
-                <Text className='text-lg'>Current Medications:-</Text>
-                <TouchableOpacity>
-                    <Image source={require('../assets/edit.png')} />
-                </TouchableOpacity>
-            </View>
-            <View className='flex w-[75%] ml-8'>
-                <Text className='text-base'>{data.Medications}</Text>
-            </View>
+            {renderEditableSection('Known Health Conditions', 'chronics')}
+            {renderEditableSection('Current Medications', 'Medications')}
             <View className='flex w-[75%] mt-6'>
                 <Text className='text-lg'>Unverified Reports</Text>
                 {data.unverifiedreports &&

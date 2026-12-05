@@ -1,12 +1,13 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
-const {getReport, getReports, getPatient,getPatientCard,addkey,deletekey, setPatient, getPatients, getOldageHomeInfo,getDoctorInfo, count, reviewreport} = require('./controllers/get_set')
+const {getReport, getReports, getPatient,getPatientCard,addkey,deletekey, setPatient, updatePatient, getPatients, getOldageHomeInfo,getDoctorInfo, count, reviewreport} = require('./controllers/get_set')
 const {signupcaretaker, signupdoctor, logincaretaker,logindoctor, checksession,deletesession} = require('./controllers/sessions')
 const {uploadpdf,pdfid} = require('./controllers/LLM')
 const {
     objectIdQuery,
     optionalObjectIdQuery,
     validateSetPatient,
+    validateUpdatePatient,
     validateReviewReport,
     validateKey,
     validateDeleteKey,
@@ -53,6 +54,7 @@ router.use(requireSession)
 router.get('/getreport', objectIdQuery, getReport)
 router.get('/getreports', getReports)
 router.post('/setPatient', validateSetPatient, setPatient)
+router.post('/updatepatient', validateUpdatePatient, updatePatient)
 router.get('/getpatient', objectIdQuery, getPatient)
 router.get('/getpatientcard', objectIdQuery, getPatientCard)
 router.get('/getpatients', getPatients)
