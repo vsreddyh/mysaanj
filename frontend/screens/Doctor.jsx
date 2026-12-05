@@ -97,6 +97,10 @@ export default function Doctor({ navigation, route }) {
                         <Text>{loadError}</Text>
                         <Text>Try Refreshing</Text>
                     </View>
+                ) : list === null ? (
+                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
+                        <Text>Loading reports…</Text>
+                    </View>
                 ) : list && list.length > 0 ? (
                     filteredList.length > 0 ? (
                     filteredList.map((report, index) => (
