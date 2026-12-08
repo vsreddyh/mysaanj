@@ -301,7 +301,7 @@ test('every frontend module parses (catches edit typos before Metro does)', () =
     }
     const failures = [];
     for (const f of files) {
-        if (!/\.(jsx|js)$/.test(f)) continue;
+        if (!/\.(jsx|js|ts|tsx)$/.test(f)) continue;
         try {
             babel.transformSync(fs.readFileSync(f, 'utf8'), {
                 presets: [preset],
