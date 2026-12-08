@@ -83,7 +83,7 @@ export default function PDF({ navigation, route }) {
                             <Ionicons name='alert-circle-outline' size={30} color='#DC2626' />
                         </YStack>
                         <Text marginTop={12} fontSize={15} fontWeight='700' color='$ink' textAlign='center'>{loadError}</Text>
-                        <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                        <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                             <Text color='$brand' fontWeight='800'>Go home</Text>
                         </Button>
                     </YStack>

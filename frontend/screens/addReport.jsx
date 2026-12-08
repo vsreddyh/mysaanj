@@ -109,7 +109,7 @@ export default function NewReport({ navigation, route }) {
         return (
             <YStack flex={1} alignItems='center' justifyContent='center' backgroundColor='$canvas' padding={32}>
                 <Text fontSize={15} fontWeight='700' color='$ink'>No resident selected.</Text>
-                <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='$brand' fontWeight='800'>Go home</Text>
                 </Button>
             </YStack>

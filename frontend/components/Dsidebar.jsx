@@ -15,6 +15,8 @@ function MenuItem({ icon, label, onPress, danger }) {
             marginBottom={4}
             backgroundColor={danger ? 'rgba(220,38,38,0.12)' : 'transparent'}
             pressStyle={{ opacity: 0.75 }}
+            accessibilityRole='button'
+            accessibilityLabel={label}
         >
             <XStack alignItems='center' flex={1}>
                 <YStack width={40} height={40} alignItems='center' justifyContent='center' borderRadius={12} marginRight={12} backgroundColor={danger ? '$dangerSoft' : 'rgba(255,255,255,0.12)'}>
@@ -88,10 +90,10 @@ export default function Dsidebar({ drawer, navigation, isFocused, refreshing, on
         return (
             <YStack flex={1} alignItems='center' justifyContent='center' padding={24} backgroundColor='#0B2E2B' paddingTop={insets.top}>
                 <Text color='white' textAlign='center'>{fetchError}</Text>
-                <Button onPress={() => setrefresh(!refresh)} marginTop={12}>
+                <Button onPress={() => setrefresh(!refresh)} marginTop={12} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='#99F6E4' fontWeight='800'>Retry</Text>
                 </Button>
-                <Button onPress={() => drawer.current?.closeDrawer()} marginTop={8}>
+                <Button onPress={() => drawer.current?.closeDrawer()} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='#99F6E4' fontWeight='800'>Close</Text>
                 </Button>
             </YStack>

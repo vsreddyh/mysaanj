@@ -11,7 +11,15 @@ import { Avatar, Card, Chip, EmptyView, LoadingView, SectionLabel, SeverityBadge
 function Accordion({ title, icon, count, open, onToggle, children, tone = '#1D4ED8' }) {
     return (
         <Card marginTop={12} padded={0}>
-            <Button onPress={onToggle} paddingHorizontal={16} paddingVertical={16}>
+            <Button
+                onPress={onToggle}
+                paddingHorizontal={16}
+                paddingVertical={16}
+                backgroundColor='transparent'
+                pressStyle={{ opacity: 0.7 }}
+                accessibilityRole='button'
+                accessibilityLabel={`Toggle ${title}`}
+            >
                 <XStack alignItems='center' flex={1} width='100%'>
                     <YStack width={36} height={36} alignItems='center' justifyContent='center' borderRadius={12} backgroundColor='$canvas' marginRight={12}>
                         <Ionicons name={icon} size={17} color={tone} />
@@ -104,7 +112,7 @@ export default function ReviewReport({ navigation, route }) {
         return (
             <YStack flex={1} alignItems='center' justifyContent='center' backgroundColor='$canvas' padding={32}>
                 <EmptyView icon='alert-circle-outline' title={loadError} />
-                <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='$brand' fontWeight='800'>Go home</Text>
                 </Button>
             </YStack>

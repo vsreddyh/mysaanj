@@ -13,6 +13,8 @@ export default function Searchbar3({ drawer, navigation, info }) {
                     backgroundColor='rgba(255,255,255,0.12)'
                     pressStyle={{ opacity: 0.7 }}
                     onPress={() => drawer.current?.openDrawer()}
+                    accessibilityRole='button'
+                    accessibilityLabel='Open menu'
                     icon={<Ionicons name='menu' size={20} color='#fff' />}
                 />
                 <YStack flex={1} marginLeft={12} marginRight={8}>
@@ -28,6 +30,8 @@ export default function Searchbar3({ drawer, navigation, info }) {
                     paddingVertical={10}
                     pressStyle={{ opacity: 0.85 }}
                     onPress={() => navigation.navigate('NewReport', { info })}
+                    accessibilityRole='button'
+                    accessibilityLabel='Add report'
                     icon={<Ionicons name='document-attach' size={16} color='#fff' />}
                 >
                     <Text color='white' fontSize={13} fontWeight='800'>Report</Text>

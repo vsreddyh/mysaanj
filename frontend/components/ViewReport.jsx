@@ -14,6 +14,8 @@ function Accordion({ title, icon, count, open, onToggle, children, tone = '#1D4E
                 onPress={onToggle}
                 paddingHorizontal={16}
                 paddingVertical={16}
+                backgroundColor='transparent'
+                pressStyle={{ opacity: 0.7 }}
                 accessibilityRole='button'
                 accessibilityLabel={`Toggle ${title}`}
             >
@@ -93,7 +95,7 @@ export default function ViewReport({ navigation, route }) {
         return (
             <YStack flex={1} alignItems='center' justifyContent='center' backgroundColor='$canvas' padding={32}>
                 <EmptyView icon='alert-circle-outline' title={loadError} subtitle='Go back and try again.' />
-                <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='$brand' fontWeight='800'>Go home</Text>
                 </Button>
             </YStack>

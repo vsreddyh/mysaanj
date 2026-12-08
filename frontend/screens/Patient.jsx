@@ -42,7 +42,7 @@ export default function Patient({ navigation, route }) {
                     <Ionicons name='person-outline' size={28} color='#94A3B8' />
                 </YStack>
                 <Text marginTop={12} fontSize={16} fontWeight='800' color='$ink'>No resident selected.</Text>
-                <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='$brand' fontWeight='800'>Go home</Text>
                 </Button>
             </YStack>

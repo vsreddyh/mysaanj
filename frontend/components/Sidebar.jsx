@@ -90,10 +90,10 @@ export default function CSidebar({ drawer, navigation, isFocused, refreshing, on
         return (
             <YStack flex={1} alignItems='center' justifyContent='center' padding={24} backgroundColor='$ink' paddingTop={insets.top}>
                 <Text color='white' textAlign='center'>{fetchError}</Text>
-                <Button onPress={() => setrefresh(!refresh)} marginTop={12}>
+                <Button onPress={() => setrefresh(!refresh)} marginTop={12} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='#93C5FD' fontWeight='800'>Retry</Text>
                 </Button>
-                <Button onPress={() => drawer.current?.closeDrawer()} marginTop={8}>
+                <Button onPress={() => drawer.current?.closeDrawer()} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='#93C5FD' fontWeight='800'>Close</Text>
                 </Button>
             </YStack>

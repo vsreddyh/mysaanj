@@ -13,6 +13,8 @@ export default function Searchbar2({ drawer, navigation, setsave }) {
                     backgroundColor='rgba(255,255,255,0.12)'
                     pressStyle={{ opacity: 0.7 }}
                     onPress={() => drawer.current?.openDrawer()}
+                    accessibilityRole='button'
+                    accessibilityLabel='Open menu'
                     icon={<Ionicons name='menu' size={20} color='#fff' />}
                 />
                 <YStack flex={1} marginLeft={12}>
@@ -29,6 +31,8 @@ export default function Searchbar2({ drawer, navigation, setsave }) {
                     marginRight={8}
                     pressStyle={{ opacity: 0.7 }}
                     onPress={() => navigation.goBack()}
+                    accessibilityRole='button'
+                    accessibilityLabel='Discard changes'
                 >
                     <Text color='white' fontSize={13} fontWeight='700'>Discard</Text>
                 </Button>
@@ -39,6 +43,8 @@ export default function Searchbar2({ drawer, navigation, setsave }) {
                     paddingVertical={10}
                     pressStyle={{ opacity: 0.85 }}
                     onPress={() => setsave(true)}
+                    accessibilityRole='button'
+                    accessibilityLabel='Save resident'
                     icon={<Ionicons name='checkmark' size={16} color='#fff' />}
                 >
                     <Text color='white' fontSize={13} fontWeight='800'>Save</Text>

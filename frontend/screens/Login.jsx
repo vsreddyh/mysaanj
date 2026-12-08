@@ -24,7 +24,7 @@ export default function Login({ navigation, route }) {
         return (
             <YStack flex={1} alignItems='center' justifyContent='center' backgroundColor='$canvas' padding={32}>
                 <Text fontSize={16} fontWeight='700' color='$ink'>Unknown role.</Text>
-                <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                     <Text color='$brand' fontWeight='800'>Go home</Text>
                 </Button>
             </YStack>
@@ -185,7 +185,7 @@ export default function Login({ navigation, route }) {
                                 }}
                                 onSubmitEditing={submit}
                             />
-                            <Button onPress={() => setShowPw((s) => !s)} hitSlop={12} padding={4}>
+                            <Button onPress={() => setShowPw((s) => !s)} hitSlop={12} padding={4} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                                 <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={19} color='#64748B' />
                             </Button>
                         </XStack>

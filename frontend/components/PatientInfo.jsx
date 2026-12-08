@@ -115,7 +115,7 @@ export default function PatientInfo({ navigation, info, ready }) {
                         autoFocus
                     />
                     <XStack justifyContent='flex-end' marginTop={8} gap={4}>
-                        <Button onPress={cancelEditing} disabled={saving} paddingHorizontal={16} paddingVertical={8}>
+                        <Button onPress={cancelEditing} disabled={saving} paddingHorizontal={16} paddingVertical={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
                             <Text fontSize={14} fontWeight='600' color='$muted'>Cancel</Text>
                         </Button>
                         <Button

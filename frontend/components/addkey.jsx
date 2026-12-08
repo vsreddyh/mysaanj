@@ -44,11 +44,18 @@ export default function Addkey({ setaddkey, onLinked }) {
     return (
         <Sheet open={open} onOpenChange={close} snapPoints={[46]} dismissOnSnapToBottom modal animation='medium'>
             <Sheet.Overlay backgroundColor='rgba(0,0,0,0.45)' animation='fast' />
-            <Sheet.Handle />
+            <Sheet.Handle
+                width={48}
+                height={5}
+                borderRadius={3}
+                backgroundColor='$line'
+                alignSelf='center'
+                marginTop={12}
+                opacity={0.9}
+            />
             <Sheet.Container paddingHorizontal={24} paddingTop={12} paddingBottom={28}>
                 <Sheet.Background backgroundColor='white' borderTopLeftRadius={28} borderTopRightRadius={28} />
                 <Sheet.ScrollView keyboardShouldPersistTaps='handled'>
-                <YStack width={48} height={5} borderRadius={3} backgroundColor='$line' alignSelf='center' marginBottom={16} />
                 <YStack width={56} height={56} alignItems='center' justifyContent='center' borderRadius={16} backgroundColor='$tealSoft'>
                     <Ionicons name='key' size={26} color='#0F766E' />
                 </YStack>

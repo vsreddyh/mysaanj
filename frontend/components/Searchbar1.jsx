@@ -55,7 +55,14 @@ export function SearchPill({ value, onChange, placeholder, onSubmit, label }) {
                 accessibilityLabel={label}
             />
             {Boolean((value || '').length) && (
-                <Button onPress={() => onChange?.('')} padding={8}>
+                <Button
+                    onPress={() => onChange?.('')}
+                    padding={8}
+                    backgroundColor='transparent'
+                    pressStyle={{ opacity: 0.7 }}
+                    accessibilityRole='button'
+                    accessibilityLabel='Clear search'
+                >
                     <Ionicons name='close' size={15} color='#64748B' />
                 </Button>
             )}
@@ -81,6 +88,7 @@ export default function Searchbar1({ drawer, navigation, query, onQueryChange, o
                     backgroundColor='rgba(255,255,255,0.12)'
                     pressStyle={{ opacity: 0.7 }}
                     onPress={showNotificationsUnavailable}
+                    accessibilityRole='button'
                     accessibilityLabel='Notifications'
                     icon={<Ionicons name='notifications-outline' size={20} color='#fff' />}
                 />
@@ -91,6 +99,7 @@ export default function Searchbar1({ drawer, navigation, query, onQueryChange, o
                     pressStyle={{ opacity: 0.8 }}
                     marginLeft={8}
                     onPress={() => navigation.navigate('CreatePatient')}
+                    accessibilityRole='button'
                     accessibilityLabel='Add patient'
                     icon={<Ionicons name='add' size={22} color='#fff' />}
                 />
