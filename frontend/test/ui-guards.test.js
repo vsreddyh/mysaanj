@@ -8,9 +8,11 @@
 //   press feedback API is `pressStyle`. A bare `press` prop means dead UI.
 // - `transition='<key>'` does not select an animation driver key; animation
 //   keys are selected via the `animation` prop. A string transition is dead.
-// - A bare Tamagui `Button` paints the themed `$background` fill, which
-//   breaks transparent row/link/icon wrappers (search clear-X, accordion
-//   toggles, ghost links). Row wrappers must opt out explicitly.
+// - A bare Tamagui `Button` (no chrome props at all) paints the default
+//   fill, which breaks transparent row/link/icon wrappers (search clear-X,
+//   accordion toggles, ghost links). Row wrappers must pass an explicit
+//   chrome prop. Values are deliberate choices the guard does not judge:
+//   background="$background" is explicit, not accidental.
 // - Tamagui v3 `Sheet` has no `Sheet.Frame` (v1/v2 API): content needs
 //   `Sheet.Container` + `Sheet.Background` (+ `ScrollView`). A stale
 //   `Sheet.Frame` red-screens on open; missing `Background`/`ScrollView`
@@ -47,6 +49,16 @@ assert.ok(
 );
 const rel = (f) => path.relative(ROOT, f);
 const read = (f) => fs.readFileSync(f, 'utf8');
+
+// The effect's own dep array is the LAST [...] in its chunk; nested-hook
+// arrays earlier in the chunk must not be misattributed to the effect.
+function lastDeps(chunk) {
+    const all = [...chunk.matchAll(/\},\s*\[([^\]]*)\]\)/g)];
+    const last = all[all.length - 1];
+    return last
+        ? { deps: last[1].split(',').map((d) => d.trim()), index: last.index }
+        : null;
+}
 
 test('no press={{ props (Tamagui press feedback is pressStyle)', () => {
     // Allow spacing/newlines between tokens: press = {{ ... }}.
@@ -88,7 +100,7 @@ test('no bare Button without an explicit chrome opt-out', () => {
     assert.deepEqual(
         bad,
         [],
-        'bare Button paints the themed $background fill - row/link/icon wrappers need background/backgroundColor/chromeless'
+        'Button with no chrome props paints the default fill - pass an explicit background/backgroundColor/chromeless/unstyled/variant (values are deliberate, not checked)'
     );
 });
 
@@ -221,18 +233,15 @@ test('report and patient cards refetch on focus, not just mount', () => {
     // isFocused dep they serve stale docs after server-side changes.
     // Dep order is irrelevant — only membership in the same useEffect array
     // counts (a useCallback dep pair elsewhere must not satisfy this).
+    // Shared last-match helper (module scope): the effect's own array is
+    // the last one in its chunk.
     const effectDepLists = (src) =>
         src
             .split(/(?=useEffect\s*\()/g)
             .slice(1)
-            .map((chunk) => {
-                const all = [...chunk.matchAll(/\},\s*\[([^\]]*)\]\)/g)];
-                // The effect's own array is the last one in its chunk;
-                // nested-hook arrays earlier in the chunk do not count.
-                const last = all[all.length - 1];
-                return last ? last[1].split(',').map((d) => d.trim()) : null;
-            })
-            .filter(Boolean);
+            .map(lastDeps)
+            .filter(Boolean)
+            .map((d) => d.deps);
     const reportCard = read(
         path.join(ROOT, 'components', 'ReportCard.jsx')
     );
@@ -278,34 +287,33 @@ test('search pill input sets no lineHeight (hides typed text on Android)', () =>
     );
 });
 
-test('caretaker bulk fetch (the initialInfo freshness source) watches focus', () => {
-    // PatientCard with initialInfo re-applies parent data on focus; real
-    // freshness on that path comes from this bulk fetch, so pin the dep
-    // array AND the split guard on the bulk effect itself — not file-wide.
+test('caretaker bulk is chained off the focus-watched list fetch', () => {
+    // One BACK = one list fetch + one bulk: the list effect watches
+    // isFocused, and the bulk effect watches the list result (no direct
+    // focus dep), so it runs once when the result lands — never
+    // bulk(old list) + bulk(new list). Same ids must still refetch (card
+    // data changes under stable patient ids), so no id-compare bail-out.
     const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
     const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
-    const bulk = chunks.find((chunk) => {
-        const deps = chunk.match(/\},\s*\[([^\]]*)\]\)/);
-        return (
-            deps &&
-            /\blist\b/.test(deps[1]) &&
-            /\bisFocused\b/.test(deps[1])
-        );
-    });
+    const byBody = (needle) => chunks.find((chunk) => chunk.includes(needle));
+    const listFx = byBody('/en/getpatients');
+    const bulkFx = byBody('getpatientcard');
+    assert.ok(listFx && bulkFx, 'both list and bulk effects must exist');
+    const listDeps = lastDeps(listFx);
+    const bulkDeps = lastDeps(bulkFx);
     assert.ok(
-        bulk,
-        'the cards bulk fetch effect must depend on list + isFocused'
+        listDeps && listDeps.deps.includes('isFocused'),
+        'the list fetch effect must watch isFocused'
     );
-    // Either operand order guards identically — both must be truthy.
-    const splitGuardAt = bulk.search(
-        /if\s*\(\s*!ready\s*\|\|\s*!isFocused\s*\)|if\s*\(\s*!isFocused\s*\|\|\s*!ready\s*\)/
-    );
-    const emptyResetAt = bulk.search(/if\s*\(\s*!list/);
     assert.ok(
-        splitGuardAt !== -1 &&
-            emptyResetAt !== -1 &&
-            splitGuardAt < emptyResetAt,
-        'blur must return before the empty-list cache reset in the bulk effect'
+        bulkDeps &&
+            bulkDeps.deps.includes('list') &&
+            !bulkDeps.deps.includes('isFocused'),
+        'the bulk effect must be chained off list, not off focus'
+    );
+    assert.ok(
+        /if\s*\(\s*!list/.test(bulkFx),
+        'the bulk effect must still handle the empty list'
     );
 });
 
@@ -318,11 +326,11 @@ test('every isFocused-watching fetch skips while unfocused', () => {
         const src = read(f);
         const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
         for (const chunk of chunks) {
-            const deps = chunk.match(/\},\s*\[([^\]]*)\]\)/);
-            if (!deps || !/\bisFocused\b/.test(deps[1])) continue;
-            const head = chunk.slice(0, deps.index);
+            const found = lastDeps(chunk);
+            if (!found || !/\bisFocused\b/.test(found.deps.join(','))) continue;
+            const head = chunk.slice(0, found.index);
             if (!/!isFocused/.test(head)) {
-                bad.push(`${rel(f)} (deps [${deps[1]}])`);
+                bad.push(`${rel(f)} (deps [${found.deps.join(', ')}])`);
             }
         }
     }
