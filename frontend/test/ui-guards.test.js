@@ -149,7 +149,7 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
     for (const sidebar of ['components/Sidebar.jsx', 'components/Dsidebar.jsx']) {
         const src = read(path.join(ROOT, sidebar));
         assert.ok(
-            /const isFocused = useIsFocused\(\);/.test(src),
+            /const isFocused\s*=\s*useIsFocused\s*\(\s*\)\s*;/.test(src),
             `${sidebar} must subscribe to focus internally`
         );
     }
@@ -161,15 +161,15 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
     ]) {
         const src = read(path.join(ROOT, screen));
         assert.ok(
-            !/isFocused=\{/.test(src),
+            !/isFocused\s*=\s*\{/.test(src),
             `${screen} must not prop-drill isFocused into the drawer`
         );
         assert.ok(
-            /const renderNavView = useCallback\(/.test(src),
+            /const renderNavView\s*=\s*useCallback\s*\(/.test(src),
             `${screen} must define the drawer content via useCallback`
         );
         assert.ok(
-            /renderNavigationView=\{renderNavView\}/.test(src),
+            /renderNavigationView\s*=\s*\{\s*renderNavView\s*\}/.test(src),
             `${screen} must pass the stable callback by reference (no inline lambda)`
         );
     }
@@ -180,15 +180,15 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
     // one from the callback would stale-closure the drawer, so pin them.
     const caretaker = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
     assert.ok(
-        /refreshing=\{refreshing\}/.test(caretaker) &&
-            /onRefresh=\{onRefresh\}/.test(caretaker),
+        /refreshing\s*=\s*\{\s*refreshing\s*\}/.test(caretaker) &&
+            /onRefresh\s*=\s*\{\s*onRefresh\s*\}/.test(caretaker),
         'Caretaker must forward refreshing/onRefresh into the drawer'
     );
     const doctor = read(path.join(ROOT, 'screens', 'Doctor.jsx'));
     assert.ok(
-        /refreshing=\{refreshing\}/.test(doctor) &&
-            /onRefresh=\{onRefresh\}/.test(doctor) &&
-            /linkVersion=\{linkVersion\}/.test(doctor),
+        /refreshing\s*=\s*\{\s*refreshing\s*\}/.test(doctor) &&
+            /onRefresh\s*=\s*\{\s*onRefresh\s*\}/.test(doctor) &&
+            /linkVersion\s*=\s*\{\s*linkVersion\s*\}/.test(doctor),
         'Doctor must forward refreshing/onRefresh/linkVersion into the drawer'
     );
 });
