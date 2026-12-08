@@ -1,35 +1,34 @@
-import { ScrollView, DrawerLayoutAndroid, Dimensions, ToastAndroid, BackHandler } from 'react-native';
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { DrawerLayoutAndroid, Dimensions, BackHandler } from 'react-native';
+import { YStack } from 'tamagui';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import Searchbar2 from '../components/Searchbar2';
 import CSidebar from '../components/Sidebar';
 import PatientForm from '../components/PatientForm';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 import { useFocusEffect } from '@react-navigation/native';
-const { width, height } = Dimensions.get('window');
+import { showMessage } from '../components/feedback';
+import { ScrollView } from 'tamagui';
+const { width } = Dimensions.get('window');
 
 export default function CreatePatient({ navigation }) {
     const ready = useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
-    // BACK with an open drawer closes only the drawer (this subscribes
-    // after App's handler, so it runs first; returning false falls through
-    // to the root-exit logic there).
+
     useFocusEffect(
         useCallback(() => {
-            const sub = BackHandler.addEventListener(
-                'hardwareBackPress',
-                () => {
-                    if (drawerOpen) {
-                        drawer.current?.closeDrawer();
-                        return true;
-                    }
-                    return false;
+            const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+                if (drawerOpen) {
+                    drawer.current?.closeDrawer();
+                    return true;
                 }
-            );
+                return false;
+            });
             return () => sub.remove();
         }, [drawerOpen])
     );
+
     const [save, setsave] = useState(false);
     const [ok, setok] = useState(false);
     const [info, setinfo] = useState({
@@ -41,15 +40,14 @@ export default function CreatePatient({ navigation }) {
         Medications: '',
         weight: '',
     });
+
     useEffect(() => {
         if (save && ok) {
             const savepatient = async () => {
-                const response = await api.post(
-                    '/en/setPatient',
-                    // Store the trimmed name the validation approved, not
-                    // surrounding whitespace (#51).
-                    { ...info, name: info.name.trim() }
-                );
+                const response = await api.post('/en/setPatient', {
+                    ...info,
+                    name: info.name.trim(),
+                });
                 return response.data;
             };
             savepatient()
@@ -58,10 +56,7 @@ export default function CreatePatient({ navigation }) {
                     setok(false);
                     if (!savedId) {
                         console.log('create patient failed: empty response');
-                        ToastAndroid.show(
-                            'Could not save patient. Try again.',
-                            ToastAndroid.SHORT
-                        );
+                        showMessage('Could not save patient. Try again.');
                         return;
                     }
                     navigation.navigate('Caretaker');
@@ -70,46 +65,34 @@ export default function CreatePatient({ navigation }) {
                     console.log(error);
                     setsave(false);
                     setok(false);
-                    ToastAndroid.show(
-                        'Could not save patient. Try again.',
-                        ToastAndroid.SHORT
-                    );
+                    showMessage('Could not save patient. Try again.');
                 });
         }
     }, [save, ok]);
-    if (!ready) {
-        return null;
-    }
+
+    if (!ready) return null;
+
     return (
         <DrawerLayoutAndroid
             ref={drawer}
             drawerWidth={(2 * width) / 3}
-            drawerPosition={'left'}
+            drawerPosition='left'
             onDrawerOpen={() => setDrawerOpen(true)}
             onDrawerClose={() => setDrawerOpen(false)}
-            renderNavigationView={() => (
-                <CSidebar drawer={drawer} navigation={navigation} />
-            )}
+            renderNavigationView={() => <CSidebar drawer={drawer} navigation={navigation} />}
         >
-            <Searchbar2
-                drawer={drawer}
-                navigation={navigation}
-                setsave={setsave}
-            />
-            <ScrollView
-                contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
-                className='w-screen'
-                scrollEnabled={true}
-                nestedScrollEnabled={true}
-            >
-                <PatientForm
-                    info={info}
-                    setinfo={setinfo}
-                    save={save}
-                    setsave={setsave}
-                    setok={setok}
-                />
-            </ScrollView>
+            <YStack flex={1} backgroundColor='$canvas'>
+                <Searchbar2 drawer={drawer} navigation={navigation} setsave={setsave} />
+                <ScrollView
+                    flex={1}
+                    contentContainerStyle={{ alignItems: 'center', paddingBottom: 32 }}
+                    scrollEnabled
+                    keyboardShouldPersistTaps='handled'
+                    showsVerticalScrollIndicator={false}
+                >
+                    <PatientForm info={info} setinfo={setinfo} save={save} setsave={setsave} setok={setok} />
+                </ScrollView>
+            </YStack>
         </DrawerLayoutAndroid>
     );
 }

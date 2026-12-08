@@ -1,212 +1,176 @@
-import {
-    View,
-    TextInput,
-    Button,
-    Text,
-    Image,
-    ToastAndroid,
-    TouchableOpacity,
-} from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useEffect, useState } from 'react';
+import { YStack, XStack, Text, Input, Button } from 'tamagui';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
+import { Ionicons } from '@expo/vector-icons';
+import { showMessage } from './feedback';
+import { Card } from './ui';
+
+function Label({ children }) {
+    return (
+        <Text fontSize={12} fontWeight='800' letterSpacing={1} textTransform='uppercase' color='$muted' marginBottom={8}>
+            {children}
+        </Text>
+    );
+}
+
 export default function PatientForm({ setinfo, save, setsave, info, setok }) {
     const [date, setDate] = useState(new Date());
     const [open, setOpen] = useState(false);
-    const [formatDate, setFormatDate] = useState('');
+
     useEffect(() => {
-        if (!save) {
-            return;
-        }
-        // Trimmed, in fixed priority order, so one SAVE produces exactly one
-        // toast for the first failing check. A whitespace-only name used to
-        // pass the length check and fail later on age (default DOB is today),
-        // showing the wrong message first.
+        if (!save) return;
         const trimmedName = (info.name || '').trim();
         if (trimmedName.length <= 3) {
-            ToastAndroid.show(
-                'Name should be greater than 3 characters',
-                ToastAndroid.SHORT
-            );
+            showMessage('Name should be longer than 3 characters.');
             setsave(false);
             return;
         }
-        // Fresh "now": the date picker state below is only the picker's
-        // displayed value, not the age basis.
-        const ageYears =
-            new Date().getFullYear() - new Date(info.DOB).getFullYear();
+        const ageYears = new Date().getFullYear() - new Date(info.DOB).getFullYear();
         if (!(ageYears > 40)) {
-            ToastAndroid.show(
-                'Age should be greater than 40',
-                ToastAndroid.SHORT
-            );
+            showMessage('Resident age should be above 40 years.');
             setsave(false);
             return;
         }
         if (info.chronics == null) {
-            setinfo((prevData) => ({
-                ...prevData,
-                chronics: 'None',
-            }));
+            setinfo((prev) => ({ ...prev, chronics: 'None' }));
         }
         if (info.Medications == null) {
-            setinfo((prevData) => ({
-                ...prevData,
-                Medications: 'None',
-            }));
+            setinfo((prev) => ({ ...prev, Medications: 'None' }));
         }
-        if (
-            info.weight &&
-            !isNaN(info.weight) &&
-            parseInt(info.weight) > 15
-        ) {
+        if (info.weight && !isNaN(info.weight) && parseInt(info.weight, 10) > 15) {
             setok(true);
         } else {
-            ToastAndroid.show(
-                'Weight should be a number and greater than 15',
-                ToastAndroid.SHORT
-            );
+            showMessage('Weight should be a number greater than 15 kg.');
             setsave(false);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [save]);
-    useEffect(() => {
-        function formatDate(date) {
-            const day = String(date.getDate()).padStart(2, '0');
-            const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-indexed
-            const year = date.getFullYear();
-            // You can replace '-' with any separator you like
-            return `${day}/${month}/${year}`;
-        }
-        setFormatDate(formatDate(info.DOB));
-    }, [info]);
+
+    const formatDate = (d) => {
+        const dt = new Date(d);
+        const day = String(dt.getDate()).padStart(2, '0');
+        const month = String(dt.getMonth() + 1).padStart(2, '0');
+        const year = dt.getFullYear();
+        return `${day}/${month}/${year}`;
+    };
 
     return (
-        <View className='w-full h-fit flex items-center mt-10'>
-            <View className='w-[75%] h-[7vh] bg-zinc-300 pl-2 rounded-3xl flex justify-center items-center'>
-                <TextInput
-                    className='w-full h-full'
-                    placeholder='Name'
-                    value={info.name}
-                    onChangeText={(text) =>
-                        setinfo((prevData) => ({
-                            ...prevData,
-                            name: text,
-                        }))
-                    }
-                />
-            </View>
-            <View className='w-[75%] h-[7vh] flex-row items-center mt-3'>
-                <TouchableOpacity
-                    className='bg-zinc-300 w-[45%] h-full flex-row items-center rounded-3xl pl-2'
-                    onPress={() => setOpen(true)}
-                >
-                    <TextInput
-                        className='text-black'
-                        value={formatDate}
-                        readOnly={true}
-                    />
-                    <Image
-                        source={require('../assets/calendar.png')}
-                        className='absolute right-3'
-                    />
-                    {open && (
-                        <DateTimePicker
-                            mode='date'
-                            display='calendar'
-                            value={date}
-                            onChange={(event, selectedDate) => {
-                                console.log(selectedDate,typeof(new Date(selectedDate)))
-                                setOpen(false);
-                                if (!selectedDate) {
-                                    return;
-                                }
-                                // Keep the picker's displayed value in sync
-                                // with the chosen DOB (it fed the age check).
-                                setDate(selectedDate);
-                                setinfo((prevData) => ({
-                                    ...prevData,
-                                    DOB: selectedDate,
-                                }));
-                            }}
-                        />
-                    )}
-                </TouchableOpacity>
-                <View className='bg-zinc-300 w-[45%] h-full flex rounded-3xl ml-7'>
-                    <Picker
-                        selectedValue={info.gender}
-                        onValueChange={(itemValue) =>
-                            setinfo((prevData) => ({
-                                ...prevData,
-                                gender: itemValue,
-                            }))
-                        }
-                    >
-                        <Picker.Item label='Male' value='M' />
-                        <Picker.Item label='Female' value='F' />
-                    </Picker>
-                </View>
-            </View>
-            <View className='w-[75%] h-[7vh] mt-3 flex-row'>
-                <View className='bg-zinc-300 w-[45%] rounded-3xl'>
-                    <Picker
-                        selectedValue={info.bloodGroup}
-                        onValueChange={(itemValue) =>
-                            setinfo((prevData) => ({
-                                ...prevData,
-                                bloodGroup: itemValue,
-                            }))
-                        }
-                    >
-                        <Picker.Item label='AB+' value='AB+' />
-                        <Picker.Item label='AB-' value='AB-' />
-                        <Picker.Item label='A+' value='A+' />
-                        <Picker.Item label='A-' value='A-' />
-                        <Picker.Item label='B+' value='B+' />
-                        <Picker.Item label='B-' value='B-' />
-                        <Picker.Item label='O+' value='O+' />
-                        <Picker.Item label='O-' value='O-' />
-                    </Picker>
-                </View>
-                <TextInput
-                    className='w-[45%] h-full bg-zinc-300 rounded-3xl ml-7 pl-2'
-                    placeholder='weight'
-                    value={info.weight}
-                    onChangeText={(text) =>
-                        setinfo((prevData) => ({
-                            ...prevData,
-                            weight: text,
-                        }))
-                    }
-                />
-            </View>
-            <View className='h-[20vh] w-[75%] bg-zinc-300 mt-3 rounded-3xl p-2'>
-                <TextInput
-                    className='w-full h-fit'
-                    placeholder='Chronic Conditions like Low Diabetes, Asthama, etc.'
-                    multiline={true}
-                    value={info.chronics}
-                    onChangeText={(text) =>
-                        setinfo((prevData) => ({
-                            ...prevData,
-                            chronics: text,
-                        }))
-                    }
-                />
-            </View>
-            <View className='h-[20vh] w-[75%] bg-zinc-300 mt-3 rounded-3xl p-2'>
-                <TextInput
-                    className='w-full h-fit'
-                    placeholder='Current Medications like Asprin, Tylenol, etc.'
-                    multiline={true}
-                    value={info.Medications}
-                    onChangeText={(text) =>
-                        setinfo((prevData) => ({
-                            ...prevData,
-                            Medications: text,
-                        }))
-                    }
-                />
-            </View>
-        </View>
+        <YStack width='100%' alignItems='center' marginTop={8} paddingBottom={32}>
+            <Card width='92%' marginTop={16} padding={20}>
+                <Label>Full name</Label>
+                <XStack alignItems='center' borderRadius={14} borderColor='$line' borderWidth={1} backgroundColor='#F8FAFC' paddingHorizontal={14} marginBottom={20} gap={10}>
+                    <Ionicons name='person-outline' size={18} color='#94A3B8' />
+                    <Input backgroundColor='transparent' borderWidth={0} flex={1} paddingVertical={13} fontSize={15} color='$ink' placeholder='e.g. Ramesh Gupta' value={info.name} onChangeText={(text) => setinfo((prev) => ({ ...prev, name: text }))} />
+                </XStack>
+
+                <XStack justifyContent='space-between' gap={12}>
+                    <YStack flex={1}>
+                        <Label>Date of birth</Label>
+                        <Button
+                            flexDirection='row'
+                            alignItems='center'
+                            justifyContent='space-between'
+                            borderRadius={14}
+                            borderColor='$line'
+                            borderWidth={1}
+                            backgroundColor='#F8FAFC'
+                            paddingHorizontal={14}
+                            paddingVertical={13}
+                            press={{ opacity: 0.8 }}
+                            onPress={() => setOpen(true)}
+                        >
+                            <Text fontSize={14.5} color='$ink' fontWeight='600'>
+                                {formatDate(info.DOB)}
+                            </Text>
+                            <Ionicons name='calendar-outline' size={18} color='#1D4ED8' />
+                            {open && (
+                                <DateTimePicker
+                                    mode='date'
+                                    display='calendar'
+                                    value={date}
+                                    maximumDate={new Date()}
+                                    onChange={(event, selectedDate) => {
+                                        setOpen(false);
+                                        if (!selectedDate) return;
+                                        setDate(selectedDate);
+                                        setinfo((prev) => ({ ...prev, DOB: selectedDate }));
+                                    }}
+                                />
+                            )}
+                        </Button>
+                    </YStack>
+                    <YStack flex={1}>
+                        <Label>Gender</Label>
+                        <YStack borderRadius={14} borderColor='$line' borderWidth={1} backgroundColor='#F8FAFC' height={52} justifyContent='center' overflow='hidden'>
+                            <Picker
+                                selectedValue={info.gender}
+                                onValueChange={(itemValue) => setinfo((prev) => ({ ...prev, gender: itemValue }))}
+                            >
+                                <Picker.Item label='Male' value='M' />
+                                <Picker.Item label='Female' value='F' />
+                            </Picker>
+                        </YStack>
+                    </YStack>
+                </XStack>
+
+                <XStack justifyContent='space-between' gap={12} marginTop={20}>
+                    <YStack flex={1}>
+                        <Label>Blood group</Label>
+                        <YStack borderRadius={14} borderColor='$line' borderWidth={1} backgroundColor='#F8FAFC' height={52} justifyContent='center' overflow='hidden'>
+                            <Picker
+                                selectedValue={info.bloodGroup}
+                                onValueChange={(itemValue) => setinfo((prev) => ({ ...prev, bloodGroup: itemValue }))}
+                            >
+                                <Picker.Item label='AB+' value='AB+' />
+                                <Picker.Item label='AB-' value='AB-' />
+                                <Picker.Item label='A+' value='A+' />
+                                <Picker.Item label='A-' value='A-' />
+                                <Picker.Item label='B+' value='B+' />
+                                <Picker.Item label='B-' value='B-' />
+                                <Picker.Item label='O+' value='O+' />
+                                <Picker.Item label='O-' value='O-' />
+                            </Picker>
+                        </YStack>
+                    </YStack>
+                    <YStack flex={1}>
+                        <Label>Weight (kg)</Label>
+                        <XStack alignItems='center' borderRadius={14} borderColor='$line' borderWidth={1} backgroundColor='#F8FAFC' paddingHorizontal={14} height={52} gap={8}>
+                            <Input backgroundColor='transparent' borderWidth={0} flex={1} fontSize={15} color='$ink' placeholder='e.g. 68' keyboardType='numeric' value={info.weight} onChangeText={(text) => setinfo((prev) => ({ ...prev, weight: text }))} />
+                            <Text fontSize={13} fontWeight='800' color='$faint'>kg</Text>
+                        </XStack>
+                    </YStack>
+                </XStack>
+            </Card>
+
+            <Card width='92%' marginTop={12} padding={20}>
+                <XStack alignItems='center' marginBottom={8} gap={10}>
+                    <YStack width={36} height={36} alignItems='center' justifyContent='center' borderRadius={12} backgroundColor='#EFF6FF'>
+                        <Ionicons name='fitness-outline' size={17} color='#1D4ED8' />
+                    </YStack>
+                    <Text fontSize={14.5} fontWeight='800' color='$ink'>Chronic conditions</Text>
+                </XStack>
+                <YStack borderRadius={14} backgroundColor='#F8FAFC' borderColor='$line' borderWidth={1} padding={12} minHeight={96}>
+                    <Input backgroundColor='transparent' borderWidth={0} multiline fontSize={14} color='$ink' minHeight={72} placeholder='e.g. Diabetes, Hypertension, Asthma…' value={info.chronics} onChangeText={(text) => setinfo((prev) => ({ ...prev, chronics: text }))} />
+                </YStack>
+
+                <XStack alignItems='center' marginBottom={8} marginTop={20} gap={10}>
+                    <YStack width={36} height={36} alignItems='center' justifyContent='center' borderRadius={12} backgroundColor='$okSoft'>
+                        <Ionicons name='medkit-outline' size={17} color='#15803D' />
+                    </YStack>
+                    <Text fontSize={14.5} fontWeight='800' color='$ink'>Current medications</Text>
+                </XStack>
+                <YStack borderRadius={14} backgroundColor='#F8FAFC' borderColor='$line' borderWidth={1} padding={12} minHeight={96}>
+                    <Input backgroundColor='transparent' borderWidth={0} multiline fontSize={14} color='$ink' minHeight={72} placeholder='e.g. Metformin 500mg, morning…' value={info.Medications} onChangeText={(text) => setinfo((prev) => ({ ...prev, Medications: text }))} />
+                </YStack>
+            </Card>
+
+            <XStack width='92%' marginTop={12} borderRadius={14} backgroundColor='#EFF6FF' borderColor='#BFDBFE' borderWidth={1} paddingHorizontal={16} paddingVertical={14} gap={8}>
+                <Ionicons name='information-circle' size={18} color='#1D4ED8' style={{ marginTop: 1 }} />
+                <Text flex={1} fontSize={12.5} color='#1E40AF' fontWeight='600'>
+                    This home cares for seniors — residents must be older than 40. Double-check the birth date.
+                </Text>
+            </XStack>
+        </YStack>
     );
 }

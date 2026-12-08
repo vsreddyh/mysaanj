@@ -1,71 +1,66 @@
 import {
-    ScrollView,
     DrawerLayoutAndroid,
     Dimensions,
-    View,
     RefreshControl,
-    Text,
     BackHandler,
 } from 'react-native';
+import { YStack, XStack, Text, Button, ScrollView } from 'tamagui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import Searchbar4 from '../components/Searchbar4';
 import ReportCardD from '../components/ReportCardD';
 import Dsidebar from '../components/Dsidebar';
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
 import Addkey from '../components/addkey';
+import { EmptyView } from '../components/ui';
+
 export default function Doctor({ navigation, route }) {
     const ready = useRequireSession(navigation, 'Doctor');
+    const insets = useSafeAreaInsets();
     const [refreshing, setRefreshing] = useState(false);
 
     const onRefresh = useCallback(() => {
         setRefreshing(true);
-        setTimeout(() => {
-            setRefreshing(false);
-        }, 2000);
+        setTimeout(() => setRefreshing(false), 1200);
     }, []);
     const isFocused = useIsFocused();
     const drawer = useRef(null);
     const [list, setlist] = useState(null);
     const [loadError, setLoadError] = useState(null);
     const [addkey, setaddkey] = useState(false);
+    const [linkVersion, setLinkVersion] = useState(0);
     const [query, setQuery] = useState('');
     const [drawerOpen, setDrawerOpen] = useState(false);
-    // BACK with an open drawer closes only the drawer (this subscribes
-    // after App's handler, so it runs first; returning false falls through
-    // to the root-exit logic there).
+
     useFocusEffect(
         useCallback(() => {
-            const sub = BackHandler.addEventListener(
-                'hardwareBackPress',
-                () => {
-                    if (drawerOpen) {
-                        drawer.current?.closeDrawer();
-                        return true;
-                    }
-                    return false;
+            const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+                if (drawerOpen) {
+                    drawer.current?.closeDrawer();
+                    return true;
                 }
-            );
+                return false;
+            });
             return () => sub.remove();
         }, [drawerOpen])
     );
+
     const normalizedQuery = query.trim().toLowerCase();
     const filteredList = (list || []).filter((item) => {
         if (!normalizedQuery) return true;
         const haystack = `${item?.patient || ''} ${item?.oldAgeHomeName || ''}`.toLowerCase();
         return haystack.includes(normalizedQuery);
     });
+
     useEffect(() => {
-        if (!ready) {
-            return;
-        }
+        if (!ready) return;
         async function getcurr() {
             try {
-                const response1 = await api.get(
-                    '/en/getreports'
-                );
+                const response1 = await api.get('/en/getreports');
                 setlist(response1.data);
                 setLoadError(null);
             } catch (error) {
@@ -74,10 +69,19 @@ export default function Doctor({ navigation, route }) {
             }
         }
         getcurr();
-    }, [ready, isFocused, refreshing,setaddkey]);
-    if (!ready) {
-        return null;
-    }
+    }, [ready, isFocused, refreshing, addkey]);
+
+    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
+    // the drawer content on every parent render (dim-scrim-only opens).
+    const renderNavView = useCallback(
+        () => (
+            <Dsidebar drawer={drawer} navigation={navigation} isFocused={isFocused} refreshing={refreshing} onRefresh={onRefresh} linkVersion={linkVersion} />
+        ),
+        [navigation, isFocused, refreshing, onRefresh, linkVersion]
+    );
+
+    if (!ready) return null;
+
     return (
         <DrawerLayoutAndroid
             ref={drawer}
@@ -85,66 +89,87 @@ export default function Doctor({ navigation, route }) {
             drawerPosition='left'
             onDrawerOpen={() => setDrawerOpen(true)}
             onDrawerClose={() => setDrawerOpen(false)}
-            renderNavigationView={() => (
-                <Dsidebar
+            renderNavigationView={renderNavView}
+        >
+            <YStack flex={1} backgroundColor='$canvas'>
+                <Searchbar4
                     drawer={drawer}
                     navigation={navigation}
-                    isFocused={isFocused}
-                    refreshing={refreshing}
-                    onRefresh={onRefresh}
+                    setaddkey={setaddkey}
+                    query={query}
+                    onQueryChange={setQuery}
                 />
-            )}
-        >
-            <Searchbar4
-                drawer={drawer}
-                navigation={navigation}
-                setaddkey={setaddkey}
-                query={query}
-                onQueryChange={setQuery}
-            />
-            <ScrollView
-                contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
-                className='w-screen'
-                scrollEnabled={true}
-                nestedScrollEnabled={true}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={onRefresh}
-                    />
-                }
-            >
-                {loadError ? (
-                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
-                        <Text>{loadError}</Text>
-                        <Text>Try Refreshing</Text>
-                    </View>
-                ) : list === null ? (
-                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
-                        <Text>Loading reports…</Text>
-                    </View>
-                ) : list && list.length > 0 ? (
-                    filteredList.length > 0 ? (
-                    filteredList.map((report, index) => (
-                        <ReportCardD
-                            key={index}
-                            report={report}
-                            navigation={navigation}
-                        />
-                    ))
+                <ScrollView
+                    flex={1}
+                    contentContainerStyle={{ alignItems: 'center', paddingBottom: 110, paddingTop: 6 }}
+                    scrollEnabled
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor='#0F766E' />}
+                >
+                    {loadError ? (
+                        <YStack width='92%' marginTop={16} borderRadius={20} backgroundColor='white' borderColor='#FECACA' borderWidth={1} padding={24} alignItems='center'>
+                            <YStack width={56} height={56} alignItems='center' justifyContent='center' borderRadius={28} backgroundColor='$dangerSoft'>
+                                <Ionicons name='cloud-offline-outline' size={26} color='#DC2626' />
+                            </YStack>
+                            <Text marginTop={12} fontSize={16} fontWeight='800' color='$ink'>{loadError}</Text>
+                            <Text fontSize={13} color='$muted' marginTop={4}>Pull down to retry.</Text>
+                        </YStack>
+                    ) : list === null ? (
+                        <YStack width='92%' marginTop={16} borderRadius={20} backgroundColor='white' borderColor='$line' borderWidth={1} padding={32} alignItems='center'>
+                            <Text fontSize={14} fontWeight='600' color='$muted'>Loading review queue…</Text>
+                        </YStack>
+                    ) : list && list.length > 0 ? (
+                        <>
+                            <XStack width='92%' marginTop={16} borderRadius={14} backgroundColor='$tealSoft' borderColor='#99F6E4' borderWidth={1} paddingHorizontal={16} paddingVertical={12} alignItems='center' gap={8}>
+                                <Ionicons name='clipboard-outline' size={18} color='#0F766E' />
+                                <Text flex={1} fontSize={13} fontWeight='700' color='#115E59'>
+                                    {filteredList.length} report{filteredList.length === 1 ? '' : 's'} in queue
+                                </Text>
+                            </XStack>
+                            {filteredList.length > 0 ? (
+                                filteredList.map((report, index) => (
+                                    <ReportCardD key={report?._id || index} report={report} navigation={navigation} />
+                                ))
+                            ) : (
+                                <YStack width='92%' marginTop={12} borderRadius={20} backgroundColor='white' borderColor='$line' borderWidth={1}>
+                                    <EmptyView icon='search-outline' title={`No match for “${query.trim()}”`} subtitle='Try another patient or home name.' />
+                                </YStack>
+                            )}
+                        </>
                     ) : (
-                        <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
-                            <Text>No reports match “{query.trim()}”.</Text>
-                        </View>
-                    )
-                ) : (
-                    <View className='h-[80vh] w-[100vh] flex justify-center items-center'>
-                        <Text>No Reports. Try Refreshing</Text>
-                        <Text>Click + to add a key of Old Age Home</Text>
-                    </View>
-                )}
-            </ScrollView>
-            {addkey && <Addkey setaddkey={setaddkey} />}
+                        <YStack width='92%' marginTop={16} borderRadius={20} backgroundColor='white' borderColor='$line' borderWidth={1}>
+                            <EmptyView icon='checkmark-circle-outline' title='Queue is clear' subtitle='No unverified reports. Link a home with + if you expected some.' />
+                            <Button
+                                marginHorizontal={24}
+                                marginBottom={24}
+                                borderRadius={14}
+                                backgroundColor='$tealBrand'
+                                paddingVertical={14}
+                                press={{ opacity: 0.85 }}
+                                onPress={() => setaddkey(true)}
+                                icon={<Ionicons name='key-outline' size={17} color='#fff' />}
+                            >
+                                <Text color='white' fontSize={14} fontWeight='800'>Link a home key</Text>
+                            </Button>
+                        </YStack>
+                    )}
+                </ScrollView>
+
+                <Button
+                    circular
+                    size='$6'
+                    position='absolute'
+                    bottom={insets.bottom + 24}
+                    right={20}
+                    backgroundColor='$tealBrand'
+                    press={{ opacity: 0.85, scale: 0.96 }}
+                    transition='fast'
+                    onPress={() => setaddkey(true)}
+                    accessibilityLabel='Add old age home key'
+                    icon={<Ionicons name='key-outline' size={24} color='#fff' />}
+                />
+
+                {addkey && <Addkey setaddkey={setaddkey} onLinked={() => { setLinkVersion((v) => v + 1); onRefresh(); }} />}
+            </YStack>
         </DrawerLayoutAndroid>
     );
 }

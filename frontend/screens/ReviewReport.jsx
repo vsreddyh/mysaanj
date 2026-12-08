@@ -1,68 +1,73 @@
 import { useEffect, useState } from 'react';
-import {
-    View,
-    Text,
-    Image,
-    ScrollView,
-    TouchableOpacity,
-    TextInput,
-    TouchableWithoutFeedback,
-} from 'react-native';
-import ReportCard from '../components/ReportCard.jsx';
+import { ActivityIndicator } from 'react-native';
+import { YStack, XStack, Text, Button, Input, ScrollView } from 'tamagui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import Disclaimer from '../components/Disclaimer';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar, Card, Chip, EmptyView, LoadingView, SectionLabel, SeverityBadge, ErrorBox } from '../components/ui';
+
+function Accordion({ title, icon, count, open, onToggle, children, tone = '#1D4ED8' }) {
+    return (
+        <Card marginTop={12} padded={0}>
+            <Button onPress={onToggle} paddingHorizontal={16} paddingVertical={16}>
+                <XStack alignItems='center' flex={1} width='100%'>
+                    <YStack width={36} height={36} alignItems='center' justifyContent='center' borderRadius={12} backgroundColor='$canvas' marginRight={12}>
+                        <Ionicons name={icon} size={17} color={tone} />
+                    </YStack>
+                    <XStack flex={1} alignItems='center' flexWrap='wrap'>
+                        <Text fontSize={15} fontWeight='800' color='$ink'>
+                            {title}
+                        </Text>
+                        {typeof count === 'number' ? (
+                            <Text color='$muted' fontWeight='600' fontSize={15}> · {count}</Text>
+                        ) : null}
+                    </XStack>
+                    <YStack width={32} height={32} alignItems='center' justifyContent='center' borderRadius={16} backgroundColor='$canvas'>
+                        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color='#64748B' />
+                    </YStack>
+                </XStack>
+            </Button>
+            {open && <YStack paddingHorizontal={16} paddingBottom={16}>{children}</YStack>}
+        </Card>
+    );
+}
+
 export default function ReviewReport({ navigation, route }) {
     const ready = useRequireSession(navigation, 'Doctor');
-    // Edge-to-edge (Android 15+): the system nav bar covers the bottom of
-    // the screen. Bottom inset padding both lifts the content and makes it
-    // scrollable, so SUBMIT can be scrolled above the nav bar.
     const insets = useSafeAreaInsets();
     const { data } = route.params ?? {};
-    const [patient, setpatient] = useState(true);
-    const [DOB, setDOB] = useState(null);
+    const [patient, setpatient] = useState(null);
+    const [age, setAge] = useState(null);
     const [reportdata, setreportdata] = useState(null);
-    const [showprecautions, setshowprecautions] = useState(true);
-    const [showpossiblediseases, setshowpossiblediseases] = useState(true);
+    const [showPrecautions, setShowPrecautions] = useState(true);
+    const [showDiseases, setShowDiseases] = useState(true);
     const [note, setnote] = useState('');
-    const [showwarning, setshowwarnig] = useState(false);
+    const [showWarning, setShowWarning] = useState(false);
     const [submitError, setSubmitError] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
     const [loadError, setLoadError] = useState(null);
-    // Return to the list the doctor came from. navigate('Doctor') would push
-    // a duplicate list on top of DReport, so BACK lands back on the
-    // just-reviewed report (#50). A deep link can open DReport with nothing
-    // below it, where goBack() is a silent no-op - fall back to replacing
-    // with the list so the user is never stranded.
+
     const goBackToDoctorList = () => {
-        if (navigation.canGoBack()) {
-            navigation.goBack();
-        } else {
-            navigation.replace('Doctor');
-        }
+        if (navigation.canGoBack()) navigation.goBack();
+        else navigation.replace('Doctor');
     };
+
     useEffect(() => {
-        if (!ready) {
-            return;
-        }
+        if (!ready) return;
         async function f1() {
             if (!data) {
                 setLoadError('No report selected.');
                 return;
             }
             try {
-                const response = await api.get(
-                    `/en/getpatient?id=${data.patientId}`
-                );
+                const response = await api.get(`/en/getpatient?id=${data.patientId}`);
                 setpatient(response.data);
-                const response1 = await api.get(
-                    `/en/getreport?id=${data._id}`
-                );
-                console.log(response1.data);
+                const response1 = await api.get(`/en/getreport?id=${data._id}`);
                 setreportdata(response1.data);
-                const D = new Date();
-                const C = new Date(response.data.DOB);
-                setDOB(D.getFullYear() - C.getFullYear());
+                const c = new Date(response.data.DOB);
+                if (!Number.isNaN(c.getTime())) setAge(new Date().getFullYear() - c.getFullYear());
             } catch (error) {
                 console.error(error);
                 setLoadError('Failed to load the report. Try again.');
@@ -70,185 +75,198 @@ export default function ReviewReport({ navigation, route }) {
         }
         f1();
     }, [ready, data]);
+
     async function review() {
-        setshowwarnig(false);
+        setShowWarning(false);
         setSubmitError(null);
         if (note.trim() === '') {
-            setshowwarnig(true);
+            setShowWarning(true);
             return;
         }
+        setSubmitting(true);
         try {
-            const response = await api.post(
-                `/en/reviewreport`,
-                { id: reportdata._id, note: note }
-            );
+            const response = await api.post('/en/reviewreport', { id: reportdata._id, note: note.trim() });
             if (response.data === 'reviewed') {
                 goBackToDoctorList();
             } else {
-                console.log('review failed', response.data);
                 setSubmitError('Could not submit the review. Try again.');
             }
         } catch (error) {
             console.error(error);
             setSubmitError('Could not submit the review. Try again.');
+        } finally {
+            setSubmitting(false);
         }
     }
-    if (!ready) {
-        return null;
-    }
+
+    if (!ready) return null;
     if (loadError) {
         return (
-            <View className='flex-1 items-center justify-center'>
-                <Text>{loadError}</Text>
-                <TouchableOpacity onPress={() => navigation.replace('Home')}>
-                    <Text className='text-blue-600 mt-2'>Go home</Text>
-                </TouchableOpacity>
-            </View>
+            <YStack flex={1} alignItems='center' justifyContent='center' backgroundColor='$canvas' padding={32}>
+                <EmptyView icon='alert-circle-outline' title={loadError} />
+                <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                    <Text color='$brand' fontWeight='800'>Go home</Text>
+                </Button>
+            </YStack>
         );
     }
-    if (!ready) {
-        return null;
-    }
+    if (!patient || !reportdata) return <LoadingView message='Loading report for review…' />;
+
     return (
-        patient &&
-        reportdata && (
-            <ScrollView
-                contentContainerStyle={{
-                    flexGrow: 1,
-                    alignItems: 'center',
-                    paddingBottom: insets.bottom + 24,
-                }}
-                // The note field opens the keyboard; without this the first
-                // SUBMIT tap only dismisses the keyboard and never submits.
-                keyboardShouldPersistTaps='handled'
-                className='w-screen pl-2'
-            >
-                <View className='w-full ml-5 mt-2'>
-                    <TouchableOpacity onPress={goBackToDoctorList}>
-                        <Image source={require('../assets/leftarrow.png')} />
-                    </TouchableOpacity>
-                </View>
-                <View className='w-[75%] flex'>
-                    <Text className='text-base'>Name:-</Text>
-                    <Text className='text-xl'>{reportdata.patient}</Text>
-                </View>
-                <View className='w-[75%] flex-row mt-4 justify-between'>
-                    <Text className='text-lg'>Age:- {DOB}</Text>
-                    <Text className='text-lg'>
-                        Blood Group:- {patient.bloodGroup}
-                    </Text>
-                </View>
-                <View className='w-[75%] flex-row mt-4 justify-between'>
-                    <Text className='text-lg'>Weight:-{patient.weight}Kg</Text>
-                    <Text className='text-lg  font-medium'>
-                        Gender:- {patient.gender}
-                    </Text>
-                </View>
-                <View className='w-[75%] mt-4'>
-                    <Text className='text-lg'>
-                        Severity (experimental AI estimate):- {reportdata.severity}
-                    </Text>
-                </View>
-                <Disclaimer text={reportdata.disclaimer} />
-                <TouchableOpacity className="h-20 flex justify-center items-center bg-zinc-300 w-[80%] rounded-2xl" onPress={()=>navigation.navigate('Pdf',{fileId:reportdata.file})}>
-                    <Text>Click here to view the Medical Report</Text>
-                </TouchableOpacity>
-                <View className='w-full mt-4 ml-24'>
-                    <Text className='text-xl font-medium'>Summary</Text>
-                </View>
-                {reportdata && (
-                    <View className='w-[75%] mt-3 px-2'>
-                        <Text className='text-base'>{reportdata.summary}</Text>
-                    </View>
-                )}
-                <View className='w-full flex-row items-center justify-around mt-4'>
-                    <Text className='text-xl font-medium'>Precautions</Text>
-                    <TouchableOpacity
-                        className='h-fit w-fit'
-                        onPress={() => setshowprecautions(!showprecautions)}
-                        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        <YStack flex={1} backgroundColor='$canvas'>
+            <YStack backgroundColor='$tealBrand' paddingHorizontal={20} paddingBottom={20} borderBottomLeftRadius={28} borderBottomRightRadius={28} paddingTop={insets.top + 16}>
+                <XStack alignItems='center' minHeight={48}>
+                    <Button
+                        circular
+                        size='$4'
+                        backgroundColor='rgba(255,255,255,0.15)'
+                        press={{ opacity: 0.7 }}
+                        hitSlop={12}
+                        onPress={goBackToDoctorList}
                         accessibilityRole='button'
-                        accessibilityLabel='Toggle precautions'
-                    >
-                        <Image
-                            source={
-                                showprecautions
-                                    ? require('../assets/b_arrow_up.png')
-                                    : require('../assets/b_arrow_down.png')
-                            }
-                        />
-                    </TouchableOpacity>
-                </View>
-                {showprecautions && (
-                    <View className='w-[75%] mt-3 px-2'>
-                        {(reportdata.precautions || []).map((precaution, index) => (
-                            <Text key={index} className='text-base'>
-                                {precaution}
-                            </Text>
-                        ))}
-                    </View>
-                )}
-                <View className='w-full flex-row items-center justify-around mt-4'>
-                    <Text className='text-xl font-medium'>
-                        Possible Diseases
-                    </Text>
-                    <TouchableOpacity
-                        className='h-fit w-fit'
-                        onPress={() =>
-                            setshowpossiblediseases(!showpossiblediseases)
-                        }
-                        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                        accessibilityRole='button'
-                        accessibilityLabel='Toggle possible diseases'
-                    >
-                        <Image
-                            source={
-                                showpossiblediseases
-                                    ? require('../assets/b_arrow_up.png')
-                                    : require('../assets/b_arrow_down.png')
-                            }
-                        />
-                    </TouchableOpacity>
-                </View>
-                {showpossiblediseases && (
-                    <View className='w-[75%] mt-3 px-2'>
-                        {(reportdata.possibleDiseases || []).map((disease, index) => (
-                            <Text key={index} className='text-base'>
-                                {disease}
-                            </Text>
-                        ))}
-                    </View>
-                )}
-                <View className='w-full mt-4 ml-24'>
-                    <Text className='text-xl font-medium'>Doctor's Note</Text>
-                </View>
-                <View className='h-60 border border-black w-72'>
-                    <TextInput
-                        className='pl-2'
-                        placeholder='Enter your review here'
-                        onChangeText={(text) => {
-                            setnote(text);
-                            setshowwarnig(false);
-                            setSubmitError(null);
-                        }}
+                        accessibilityLabel='Go back to review queue'
+                        icon={<Ionicons name='arrow-back' size={20} color='#fff' />}
                     />
-                </View>
-                {showwarning && (
-                    <Text className='text-red-500 font-bold'>
-                        You must write review
-                    </Text>
-                )}
-                {submitError && (
-                    <Text className='text-red-500 font-bold'>
-                        {submitError}
-                    </Text>
-                )}
-                <TouchableWithoutFeedback onPress={review}>
-                    <Text className='bg-blue-600 p-2 mt-3 ml-52 h-10 mb-3 text-white text-xl'>
-                        SUBMIT
-                    </Text>
-                </TouchableWithoutFeedback>
+                    <YStack flex={1} marginLeft={12}>
+                        <Text color='white' fontSize={17} fontWeight='800' numberOfLines={1}>
+                            {reportdata.patient}
+                        </Text>
+                        <Text color='rgba(255,255,255,0.7)' fontSize={12}>Verify & sign off</Text>
+                    </YStack>
+                    <SeverityBadge value={reportdata.severity} compact />
+                </XStack>
+            </YStack>
+
+            <ScrollView
+                flex={1}
+                contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}
+                keyboardShouldPersistTaps='handled'
+                showsVerticalScrollIndicator={false}
+            >
+                <YStack paddingHorizontal={20} paddingTop={16}>
+                    <Card padding={16}>
+                        <XStack alignItems='center'>
+                            <Avatar name={reportdata.patient} size={48} tone='teal' />
+                            <YStack flex={1} marginLeft={12}>
+                                <SectionLabel>Patient</SectionLabel>
+                                <Text fontSize={17} fontWeight='800' color='$ink' marginTop={2}>
+                                    {reportdata.patient}
+                                </Text>
+                            </YStack>
+                        </XStack>
+                        <XStack flexWrap='wrap' marginTop={14}>
+                            <Chip icon='calendar-outline' label={age != null ? `${age} yrs` : 'Age —'} />
+                            <Chip icon='water-outline' label={`Blood ${patient.bloodGroup || '—'}`} tone='blue' />
+                            <Chip icon='barbell-outline' label={patient.weight ? `${patient.weight} kg` : 'Weight —'} />
+                            <Chip icon='person-outline' label={patient.gender || '—'} tone='amber' />
+                        </XStack>
+                    </Card>
+
+                    <Disclaimer text={reportdata.disclaimer} />
+
+                    <Button
+                        marginTop={12}
+                        borderRadius={20}
+                        backgroundColor='$ink'
+                        padding={16}
+                        press={{ opacity: 0.92 }}
+                        onPress={() => navigation.navigate('Pdf', { fileId: reportdata.file })}
+                    >
+                        <XStack alignItems='center' flex={1}>
+                            <YStack width={48} height={48} alignItems='center' justifyContent='center' borderRadius={16} backgroundColor='rgba(255,255,255,0.1)'>
+                                <Ionicons name='document-text' size={24} color='#fff' />
+                            </YStack>
+                            <YStack flex={1} marginLeft={14}>
+                                <Text color='white' fontSize={15} fontWeight='800'>View source PDF</Text>
+                                <Text color='rgba(255,255,255,0.6)' fontSize={12.5} marginTop={2}>Cross-check before signing</Text>
+                            </YStack>
+                            <Ionicons name='open-outline' size={20} color='#fff' />
+                        </XStack>
+                    </Button>
+
+                    <YStack marginTop={20} marginBottom={4} paddingHorizontal={4}>
+                        <SectionLabel>AI-assisted summary</SectionLabel>
+                    </YStack>
+                    <Card padding={16}>
+                        <XStack alignItems='center' marginBottom={8} gap={8}>
+                            <Ionicons name='sparkles' size={16} color='#0F766E' />
+                            <Text fontSize={13} fontWeight='800' color='$tealBrand'>Model findings · verify carefully</Text>
+                        </XStack>
+                        <Text fontSize={14} color='#1E293B'>{reportdata.summary}</Text>
+                    </Card>
+
+                    <Accordion title='Precautions' icon='shield-checkmark-outline' count={(reportdata.precautions || []).length} open={showPrecautions} onToggle={() => setShowPrecautions((s) => !s)} tone='#0F766E'>
+                        {(reportdata.precautions || []).map((p, i) => (
+                            <XStack key={i} alignItems='flex-start' marginBottom={8} gap={10}>
+                                <YStack borderRadius={4} marginTop={7} width={7} height={7} backgroundColor='#0F766E' />
+                                <Text flex={1} fontSize={13.5} color='#334155'>{p}</Text>
+                            </XStack>
+                        ))}
+                    </Accordion>
+
+                    <Accordion title='Possible conditions' icon='pulse-outline' count={(reportdata.possibleDiseases || []).length} open={showDiseases} onToggle={() => setShowDiseases((s) => !s)} tone='#B45309'>
+                        {(reportdata.possibleDiseases || []).map((d, i) => (
+                            <XStack key={i} alignItems='flex-start' marginBottom={8} gap={10}>
+                                <YStack borderRadius={4} marginTop={7} width={7} height={7} backgroundColor='#D97706' />
+                                <Text flex={1} fontSize={13.5} color='#334155'>{d}</Text>
+                            </XStack>
+                        ))}
+                    </Accordion>
+
+                    <YStack marginTop={20} marginBottom={4} paddingHorizontal={4}>
+                        <SectionLabel>Your verification note</SectionLabel>
+                    </YStack>
+                    <Card padding={16}>
+                        <YStack borderRadius={14} backgroundColor='#F8FAFC' borderColor='$line' borderWidth={1} padding={12} minHeight={140}>
+                            <Input backgroundColor='transparent' borderWidth={0}
+                                multiline
+                                fontSize={14.5}
+                                color='$ink'
+                               
+                                minHeight={110}
+                                placeholder='Diagnosis confirmed, dosage, follow-up date… (required)'
+                                value={note}
+                                onChangeText={(t) => {
+                                    setnote(t);
+                                    setShowWarning(false);
+                                    setSubmitError(null);
+                                }}
+                            />
+                        </YStack>
+                        {showWarning && (
+                            <XStack marginTop={10} alignItems='center' borderRadius={12} backgroundColor='$amberSoft' borderColor='#FDE68A' borderWidth={1} paddingHorizontal={12} paddingVertical={10} gap={8}>
+                                <Ionicons name='warning-outline' size={16} color='#B45309' />
+                                <Text fontSize={13} fontWeight='700' color='#92400E'>
+                                    A note is required to verify.
+                                </Text>
+                            </XStack>
+                        )}
+                        <YStack marginTop={8}>
+                            <ErrorBox message={submitError} />
+                        </YStack>
+                        <Button
+                            onPress={review}
+                            disabled={submitting}
+                            backgroundColor='$tealBrand'
+                            opacity={submitting ? 0.7 : 1}
+                            color='white'
+                            fontWeight='800'
+                            fontSize={15.5}
+                            borderRadius={14}
+                            paddingVertical={14}
+                            marginTop={8}
+                            press={{ opacity: 0.85 }}
+                            transition='fast'
+                            icon={submitting ? undefined : <Ionicons name='checkmark-circle' size={19} color='#fff' />}
+                        >
+                            {submitting ? <ActivityIndicator color='#fff' /> : 'Verify & submit'}
+                        </Button>
+                        <Text fontSize={12} color='$faint' textAlign='center' marginTop={10}>
+                            Submitting moves this report to verified and records your name.
+                        </Text>
+                    </Card>
+                </YStack>
             </ScrollView>
-        )
+        </YStack>
     );
 }

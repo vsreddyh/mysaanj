@@ -1,43 +1,30 @@
-import {
-    View,
-    Text,
-    Image,
-    TouchableOpacity,
-    ToastAndroid,
-} from 'react-native';
-import { WaveIndicator } from 'react-native-indicators';
+import { YStack, XStack, Text, Button, ScrollView } from 'tamagui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { useState } from 'react';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
-import { useEffect, useState } from 'react';
+import { Card, ErrorBox, SectionLabel } from '../components/ui';
+
 export default function NewReport({ navigation, route }) {
     const ready = useRequireSession(navigation, 'Caretaker');
+    const insets = useSafeAreaInsets();
     const { info } = route.params ?? {};
-    const [id, setid] = useState(info?._id);
-    const [name, setname] = useState(info?.name);
     const [base64, setbase64] = useState(null);
+    const [fileName, setFileName] = useState('');
     const [loading, setloading] = useState(false);
-    useEffect(() => {
-        setid(info?._id);
-        setname(info?.name);
-    }, [info]);
+    const [error, setError] = useState(null);
 
-    // Derive a filesystem-safe cache filename for a picked document.
-    // The picker may hand back a content:// URI whose last path segment is
-    // URL-encoded provider state (e.g. "raw%3A%2Fstorage%2F..."), which must
-    // never be used as a filename. Prefer the asset's real name instead.
     const safeCacheFileName = (asset) => {
         const raw =
-            (asset && asset.name) || (asset && asset.uri
-                ? String(asset.uri).split('/').pop()
-                : '');
+            (asset && asset.name) ||
+            (asset && asset.uri ? String(asset.uri).split('/').pop() : '');
         let decoded = String(raw || '');
         try {
             decoded = decodeURIComponent(decoded);
-        } catch {
-            // keep the raw value when it isn't percent-encoded
-        }
+        } catch { /* keep raw */ }
         const base = decoded.split('/').pop().split('\\').pop().trim();
         const safe = base.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 100);
         return safe || `report-${Date.now()}.pdf`;
@@ -45,183 +32,198 @@ export default function NewReport({ navigation, route }) {
 
     const convertFileToBase64 = async (asset) => {
         const uri = asset && asset.uri;
-        if (!uri) {
-            throw new Error('Invalid file URI provided');
-        }
-
-        console.log(uri);
-
-        // The picker may still hand back a content:// URI (seen on Android
-        // 15 even with copyToCacheDirectory); only those need to be copied
-        // into our own cache directory first. file:// URIs are read directly.
+        if (!uri) throw new Error('Invalid file URI provided');
         let sourceUri = uri;
         if (!uri.startsWith('file://')) {
             const destUri = `${FileSystem.cacheDirectory}${safeCacheFileName(asset)}`;
-            // The destination is deterministic per filename, so a re-pick
-            // of the same (or same-named) file would fail on an existing
-            // destination: copyAsync does not overwrite. Clear it first.
             await FileSystem.deleteAsync(destUri, { idempotent: true });
-            await FileSystem.copyAsync({
-                from: uri,
-                to: destUri,
-            });
+            await FileSystem.copyAsync({ from: uri, to: destUri });
             sourceUri = destUri;
         }
-
-        // Read the file and convert it to Base64 (throws on failure so the
-        // caller can surface the "Could not read the file" toast).
         return FileSystem.readAsStringAsync(sourceUri, {
             encoding: FileSystem.EncodingType.Base64,
         });
     };
 
     const pickDocument = async () => {
-        const options = {
-            type: 'application/pdf',
-            // Ask the picker for a cache copy. Note this does not guarantee
-            // a file:// URI: on Android a content:// URI may still be
-            // returned (observed on API 35), which the branch in
-            // convertFileToBase64 handles by copying into our cache dir.
-            copyToCacheDirectory: true,
-        };
-
+        setError(null);
         let result;
         try {
-            result = await DocumentPicker.getDocumentAsync(options);
-            console.log(result);
+            result = await DocumentPicker.getDocumentAsync({
+                type: 'application/pdf',
+                copyToCacheDirectory: true,
+            });
         } catch (err) {
             console.error('Error picking document:', err);
-            ToastAndroid.showWithGravity(
-                'Could not open the document picker',
-                ToastAndroid.SHORT,
-                ToastAndroid.CENTER
-            );
+            setError('Could not open the document picker.');
             return;
         }
-
         if (result.canceled === false) {
             const asset = result.assets[0];
             try {
                 const base64String = await convertFileToBase64(asset);
-                if (!base64String) {
-                    throw new Error('Empty conversion result');
-                }
+                if (!base64String) throw new Error('Empty conversion result');
                 setbase64(base64String);
+                setFileName(asset.name || 'Report.pdf');
             } catch (err) {
                 console.error('Error converting file to Base64:', err);
-                ToastAndroid.showWithGravity(
-                    'Could not read the file. Try again',
-                    ToastAndroid.SHORT,
-                    ToastAndroid.CENTER
-                );
+                setError('Could not read the file. Try another PDF.');
             }
         }
     };
+
     const submitreport = async () => {
-        if (!id) {
-            ToastAndroid.showWithGravity(
-                'No patient selected',
-                ToastAndroid.SHORT,
-                ToastAndroid.CENTER
-            );
+        if (!info?._id) {
+            setError('No resident selected.');
+            return;
+        }
+        if (!base64) {
+            setError('Pick a lab-report PDF first.');
             return;
         }
         setloading(true);
+        setError(null);
         try {
-            const response = await api.post(
-                '/en/upload',
-                {
-                    file: base64,
-                    filename: 'Report',
-                    patientId: id,
-                    name: name,
-                }
-            );
+            const response = await api.post('/en/upload', {
+                file: base64,
+                filename: 'Report',
+                patientId: info._id,
+                name: info?.name,
+            });
             setloading(false);
             if (response.data?.data === true) {
-                navigation.navigate('Patient', { info: info });
+                navigation.navigate('Patient', { info });
             } else {
                 setbase64(null);
-                ToastAndroid.showWithGravity(
-                    'Invalid File.Try again',
-                    ToastAndroid.SHORT,
-                    ToastAndroid.CENTER
-                );
+                setError('That file was not recognised as a medical report. Try a lab PDF.');
             }
-        } catch (error) {
-            console.error(error);
+        } catch (err) {
+            console.error(err);
             setloading(false);
-            ToastAndroid.showWithGravity(
-                'Upload failed. Try again',
-                ToastAndroid.SHORT,
-                ToastAndroid.CENTER
-            );
+            setError('Upload failed. Check your connection and try again.');
         }
     };
-    if (!ready) {
-        return null;
-    }
+
+    if (!ready) return null;
     if (!info) {
         return (
-            <View className='flex-1 items-center justify-center'>
-                <Text>No patient selected.</Text>
-                <TouchableOpacity onPress={() => navigation.replace('Home')}>
-                    <Text className='text-blue-600 mt-2'>Go home</Text>
-                </TouchableOpacity>
-            </View>
+            <YStack flex={1} alignItems='center' justifyContent='center' backgroundColor='$canvas' padding={32}>
+                <Text fontSize={15} fontWeight='700' color='$ink'>No resident selected.</Text>
+                <Button onPress={() => navigation.replace('Home')} marginTop={8}>
+                    <Text color='$brand' fontWeight='800'>Go home</Text>
+                </Button>
+            </YStack>
         );
     }
+
     return (
-        <View className='flex h-screen w-screen px-7 py-6'>
-            <TouchableOpacity
-                className='w-fit h-fit'
-                onPress={() => navigation.navigate('Patient', { info: info })}
-            >
-                <Image source={require('../assets/leftarrow.png')} />
-            </TouchableOpacity>
-            <View className='flex items-center'>
-                {loading ? (
-                    <View className='h-56 flex items-center'>
-                        {/* <BarIndicator /> */}
-                        <WaveIndicator size={180} color='rgb(0,102,255)' />
-                        <Text className='w-[80%]'>
-                            Please wait while we upload your report
+        <YStack flex={1} backgroundColor='$canvas'>
+            <YStack backgroundColor='$ink' paddingHorizontal={20} paddingBottom={24} borderBottomLeftRadius={28} borderBottomRightRadius={28} paddingTop={insets.top + 10}>
+                <XStack alignItems='center'>
+                    <Button
+                        circular
+                        size='$4'
+                        backgroundColor='rgba(255,255,255,0.12)'
+                        press={{ opacity: 0.7 }}
+                        onPress={() => navigation.navigate('Patient', { info })}
+                        icon={<Ionicons name='arrow-back' size={20} color='#fff' />}
+                    />
+                    <YStack flex={1} marginLeft={12}>
+                        <Text color='white' fontSize={18} fontWeight='800' numberOfLines={1}>
+                            New report
                         </Text>
-                    </View>
-                ) : (
-                    <>
-                        <Text className='mt-10 '>
-                            {base64 ? 'Click Submit' : 'Add your Report here'}
+                        <Text color='#94A3B8' fontSize={12.5}>
+                            For {info?.name || 'resident'}
                         </Text>
-                        <TouchableOpacity
-                            className='w-[90%] h-36 bg-zinc-300 flex items-center justify-center'
-                            onPress={pickDocument}
-                        >
-                            <Image
-                                source={
-                                    base64
-                                        ? require('../assets/tick.png')
-                                        : require('../assets/upload.png')
-                                }
-                                className='h-20 w-20'
-                            />
-                            <Text className='text-white text-2xl font-bold'>
-                                {base64 ? 'File selected' : 'Click here'}
-                            </Text>
-                        </TouchableOpacity>
-                        {base64 && (
-                            <TouchableOpacity
-                                className='bg-blue-600 mt-12 w-16 h-8 flex items-center justify-center'
-                                onPress={submitreport}
-                            >
-                                <Text className='text-white text-lg'>
-                                    Submit
+                    </YStack>
+                </XStack>
+                <XStack alignItems='center' marginTop={20}>
+                    {['Pick PDF', 'AI extract', 'Doctor review'].map((s, i) => (
+                        <XStack key={s} flex={1} alignItems='center'>
+                            <XStack alignItems='center' gap={6}>
+                                <YStack width={28} height={28} alignItems='center' justifyContent='center' borderRadius={14} backgroundColor={i === 0 ? '$brand' : 'rgba(255,255,255,0.14)'}>
+                                    <Text color='white' fontSize={12} fontWeight='800'>{i + 1}</Text>
+                                </YStack>
+                                <Text fontSize={11} fontWeight='700' color={i === 0 ? 'white' : '#94A3B8'}>
+                                    {s}
                                 </Text>
-                            </TouchableOpacity>
-                        )}
-                    </>
-                )}
-            </View>
-        </View>
+                            </XStack>
+                            {i < 2 && <YStack flex={1} height={1.5} backgroundColor='rgba(255,255,255,0.15)' borderRadius={1} marginHorizontal={8} />}
+                        </XStack>
+                    ))}
+                </XStack>
+            </YStack>
+
+            <ScrollView flex={1} contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+                <YStack paddingHorizontal={20} paddingTop={20}>
+                    <SectionLabel>Step 1 · Choose file</SectionLabel>
+                    <Button
+                        marginTop={8}
+                        padding={24}
+                        borderRadius={20}
+                        backgroundColor={base64 ? '#F0FDF4' : 'white'}
+                        borderColor={base64 ? '#16A34A' : '$line'}
+                        borderWidth={1.5}
+                        press={{ opacity: 0.92 }}
+                        onPress={pickDocument}
+                    >
+                        <YStack alignItems='center' flex={1} width='100%'>
+                            <YStack width={64} height={64} alignItems='center' justifyContent='center' borderRadius={20} backgroundColor={base64 ? '$okSoft' : '$brandSoft'}>
+                                <Ionicons name={base64 ? 'checkmark-circle' : 'cloud-upload-outline'} size={32} color={base64 ? '#15803D' : '#1D4ED8'} />
+                            </YStack>
+                            <Text fontSize={16} fontWeight='800' color='$ink' marginTop={16} textAlign='center'>
+                                {base64 ? 'Report ready' : 'Tap to pick a lab PDF'}
+                            </Text>
+                            <Text fontSize={13} color='$muted' marginTop={4} textAlign='center'>
+                                {base64 ? fileName : "Only PDF files · stays in your home's workspace"}
+                            </Text>
+                            {!base64 && (
+                                <YStack marginTop={16} borderRadius={999} backgroundColor='$ink' paddingHorizontal={20} paddingVertical={10}>
+                                    <Text color='white' fontSize={13} fontWeight='800'>Browse files</Text>
+                                </YStack>
+                            )}
+                            {base64 && (
+                                <YStack marginTop={12} borderRadius={999} borderColor='#BBF7D0' borderWidth={1} backgroundColor='white' paddingHorizontal={16} paddingVertical={8}>
+                                    <Text fontSize={12.5} fontWeight='800' color='$okBrand'>Choose a different file</Text>
+                                </YStack>
+                            )}
+                        </YStack>
+                    </Button>
+
+                    <YStack marginTop={12}>
+                        <ErrorBox message={error} />
+                    </YStack>
+
+                    <XStack borderRadius={14} backgroundColor='#EFF6FF' borderColor='#BFDBFE' borderWidth={1} paddingHorizontal={16} paddingVertical={14} marginTop={4} gap={8}>
+                        <Ionicons name='sparkles' size={18} color='#1D4ED8' style={{ marginTop: 1 }} />
+                        <Text flex={1} fontSize={12.5} color='#1E40AF' fontWeight='600'>
+                            After upload, Gemini extracts health parameters and drafts a summary. A doctor must still verify it.
+                        </Text>
+                    </XStack>
+
+                    <Button
+                        onPress={submitreport}
+                        disabled={loading || !base64}
+                        backgroundColor={base64 ? '$brand' : '#CBD5E1'}
+                        color={base64 ? 'white' : '#64748B'}
+                        fontWeight='800'
+                        fontSize={15.5}
+                        borderRadius={14}
+                        paddingVertical={14}
+                        marginTop={16}
+                        press={{ opacity: 0.85 }}
+                        transition='fast'
+                        icon={loading || !base64 ? undefined : <Ionicons name='cloud-upload' size={19} color='#fff' />}
+                    >
+                        {loading ? 'Uploading & analysing…' : <Text fontSize={15.5} fontWeight='800' color={base64 ? 'white' : '#64748B'}>Submit report</Text>}
+                    </Button>
+                    {loading && (
+                        <Text textAlign='center' fontSize={12.5} color='$muted' marginTop={12}>
+                            This can take up to a minute — please keep the app open.
+                        </Text>
+                    )}
+                </YStack>
+            </ScrollView>
+        </YStack>
     );
 }

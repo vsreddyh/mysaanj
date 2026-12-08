@@ -1,19 +1,38 @@
-import {View,Image, TouchableOpacity,Text} from "react-native";
+import { YStack, XStack, Text, Button } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-export default function Searchbar3({drawer,navigation,info}) {
+import { Ionicons } from '@expo/vector-icons';
+
+export default function Searchbar3({ drawer, navigation, info }) {
     const insets = useSafeAreaInsets();
     return (
-        <View className="w-full bg-blue-600 fixed" style={{ paddingTop: insets.top }}>
-        <View className="w-full h-16 flex-row items-center pl-2">
-            <TouchableOpacity className="h-[50%] w-[11%]" onPress={() => drawer.current?.openDrawer()}>
-                <Image source={require('../assets/Menubar.png')} className="h-full w-full"/>
-            </TouchableOpacity>
-            <View className="w-[69%]">
-            </View>
-            <TouchableOpacity className="h-full w-[20%] justify-center items-center" onPress={()=>navigation.navigate("NewReport",{info:info})}>
-                <Image source={require("../assets/addfile.png")}/>
-            </TouchableOpacity>
-        </View>
-        </View>
-    )
+        <YStack backgroundColor='$ink' borderBottomLeftRadius={28} borderBottomRightRadius={28} paddingHorizontal={20} paddingBottom={20} paddingTop={insets.top + 12}>
+            <XStack alignItems='center'>
+                <Button
+                    circular
+                    size='$4'
+                    backgroundColor='rgba(255,255,255,0.12)'
+                    press={{ opacity: 0.7 }}
+                    onPress={() => drawer.current?.openDrawer()}
+                    icon={<Ionicons name='menu' size={20} color='#fff' />}
+                />
+                <YStack flex={1} marginLeft={12} marginRight={8}>
+                    <Text color='white' fontSize={19} fontWeight='800' numberOfLines={1}>
+                        {info?.name || 'Resident'}
+                    </Text>
+                    <Text color='#94A3B8' fontSize={12.5}>Profile & reports</Text>
+                </YStack>
+                <Button
+                    borderRadius={999}
+                    backgroundColor='$brand'
+                    paddingHorizontal={16}
+                    paddingVertical={10}
+                    press={{ opacity: 0.85 }}
+                    onPress={() => navigation.navigate('NewReport', { info })}
+                    icon={<Ionicons name='document-attach' size={16} color='#fff' />}
+                >
+                    <Text color='white' fontSize={13} fontWeight='800'>Report</Text>
+                </Button>
+            </XStack>
+        </YStack>
+    );
 }

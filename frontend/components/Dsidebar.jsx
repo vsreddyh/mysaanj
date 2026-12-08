@@ -1,59 +1,68 @@
 import React, { useEffect, useState } from 'react';
-import {
-    View,
-    Image,
-    Text,
-    TouchableOpacity,
-    TouchableWithoutFeedback,
-} from 'react-native';
+import { YStack, XStack, Text, Button } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { showMessage } from './feedback';
 import { api } from '../api/client';
-export default function Dsidebar({
-    drawer,
-    navigation,
-    isFocused,
-    refreshing,
-    onRefresh
-}) {
+
+function MenuItem({ icon, label, onPress, danger }) {
+    return (
+        <Button
+            onPress={onPress}
+            paddingHorizontal={16}
+            paddingVertical={10}
+            borderRadius={14}
+            marginBottom={4}
+            backgroundColor={danger ? 'rgba(220,38,38,0.12)' : 'transparent'}
+            press={{ opacity: 0.75 }}
+        >
+            <XStack alignItems='center' flex={1}>
+                <YStack width={40} height={40} alignItems='center' justifyContent='center' borderRadius={12} marginRight={12} backgroundColor={danger ? '$dangerSoft' : 'rgba(255,255,255,0.12)'}>
+                    <Ionicons name={icon} size={19} color={danger ? '#FCA5A5' : '#fff'} />
+                </YStack>
+                <Text flex={1} fontSize={14.5} fontWeight='700' color={danger ? '#FCA5A5' : 'white'}>
+                    {label}
+                </Text>
+                <Ionicons name='chevron-forward' size={16} color={danger ? '#FCA5A5' : 'rgba(255,255,255,0.5)'} />
+            </XStack>
+        </Button>
+    );
+}
+
+export default function Dsidebar({ drawer, navigation, isFocused, refreshing, onRefresh, linkVersion }) {
     const [dropdown, setDropdown] = useState(false);
     const [doctor, setdoctor] = useState(null);
     const [ddetails, setddetails] = useState(null);
-    const [refresh,setrefresh]=useState(false);
-    // Keep the drawer header below the status bar on edge-to-edge Android.
+    const [refresh, setrefresh] = useState(false);
     const insets = useSafeAreaInsets();
     const [fetchError, setFetchError] = useState(null);
+
     useEffect(() => {
         async function x() {
             try {
-                const response1 = await api.get(
-                    '/en/checksession'
-                );
+                const response1 = await api.get('/en/checksession');
                 if (!response1.data?.oldageid) {
                     navigation.replace('Home');
                     return;
                 }
                 setddetails(response1.data);
-                const response = await api.get(
-                    `/en/getdoctorinfo?id=${response1.data.oldageid}`
-                );
+                const response = await api.get(`/en/getdoctorinfo?id=${response1.data.oldageid}`);
                 setdoctor(response.data);
                 setFetchError(null);
             } catch (error) {
                 console.error(error);
                 setFetchError('Could not load the menu. Try again.');
-                if (doctor) {
-                    showMessage('Could not refresh the menu.');
-                }
+                if (doctor) showMessage('Could not refresh the menu.');
             }
         }
         x();
-    }, [isFocused, refreshing,refresh]);
-    async function deletekey(x){
+    }, [isFocused, refreshing, refresh, linkVersion]);
+
+    async function deletekey(id) {
         try {
-            const response = await api.post("/en/deletekey",{id:x});
-            if(response.data === "done"){
-                setrefresh(!refresh)
+            const response = await api.post('/en/deletekey', { id });
+            if (response.data === 'done') {
+                setrefresh(!refresh);
                 onRefresh?.();
             } else {
                 showMessage('Could not remove. Try again.');
@@ -66,182 +75,119 @@ export default function Dsidebar({
 
     async function logout() {
         try {
-            const response = await api.post(
-                '/en/deletesession'
-            );
-            if (response.data === true) {
-                navigation.replace('Home');
-            } else {
-                showMessage('Logout failed. Try again.');
-            }
+            const response = await api.post('/en/deletesession');
+            if (response.data === true) navigation.replace('Home');
+            else showMessage('Logout failed. Try again.');
         } catch (error) {
             console.error(error);
             showMessage('Logout failed. Try again.');
         }
     }
+
     if (fetchError && !doctor) {
         return (
-            <View className='flex-1 items-center justify-center p-4' style={{ paddingTop: insets.top }}>
-                <Text>{fetchError}</Text>
-                <TouchableOpacity onPress={() => setrefresh(!refresh)}>
-                    <Text className='text-blue-600 mt-2'>Retry</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => drawer.current?.closeDrawer()}>
-                    <Text className='text-blue-600 mt-2'>Close</Text>
-                </TouchableOpacity>
-            </View>
+            <YStack flex={1} alignItems='center' justifyContent='center' padding={24} backgroundColor='#0B2E2B' paddingTop={insets.top}>
+                <Text color='white' textAlign='center'>{fetchError}</Text>
+                <Button onPress={() => setrefresh(!refresh)} marginTop={12}>
+                    <Text color='#99F6E4' fontWeight='800'>Retry</Text>
+                </Button>
+                <Button onPress={() => drawer.current?.closeDrawer()} marginTop={8}>
+                    <Text color='#99F6E4' fontWeight='800'>Close</Text>
+                </Button>
+            </YStack>
         );
     }
+
+    const initial = (ddetails?.name || 'D').charAt(0).toUpperCase();
+
     return (
-        <View>
-            <View className='w-full h-screen bg-white' style={{ paddingTop: insets.top }}>
-                <View className='w-full h-[20%]'>
-                    <TouchableOpacity
-                        onPress={() => drawer.current?.closeDrawer()}
-                        className='w-[25%] h-[25%] m-2 mt-4'
-                    >
-                        <Image
-                            source={require('../assets/leftarrow.png')}
-                            className='w-full h-full object-contain'
-                        />
-                    </TouchableOpacity>
-                    <View className='flex justify-center items-center h-[75%]'>
-                        <Text className='text-xl font-semibold'>
-                            Dr.{ddetails?.name ?? 'Loading…'}
+        <YStack flex={1} backgroundColor='#0B2E2B' paddingTop={insets.top}>
+            <YStack paddingHorizontal={20} paddingTop={16} paddingBottom={20}>
+                <Button
+                    circular
+                    size='$4'
+                    alignSelf='flex-start'
+                    backgroundColor='rgba(255,255,255,0.1)'
+                    press={{ opacity: 0.7 }}
+                    onPress={() => drawer.current?.closeDrawer()}
+                    icon={<Ionicons name='close' size={20} color='#fff' />}
+                />
+                <XStack alignItems='center' marginTop={20}>
+                    <YStack width={56} height={56} alignItems='center' justifyContent='center' borderRadius={16} backgroundColor='$tealBrand'>
+                        <Text color='white' fontSize={22} fontWeight='800'>{initial}</Text>
+                    </YStack>
+                    <YStack flex={1} marginLeft={14}>
+                        <Text color='white' fontSize={17} fontWeight='800' numberOfLines={1}>
+                            Dr. {ddetails?.name ?? 'Loading…'}
                         </Text>
-                    </View>
-                </View>
-                    <View className='flex w-full h-[80%] bg-blue-600'>
-                        <TouchableOpacity
-                            className='flex-row items-center p-2 h-[7%] w-full'
-                            onPress={() => {
-                                drawer.current?.closeDrawer();
-                                navigation.navigate('Doctor');
-                            }}
-                            accessibilityRole='button'
-                            accessibilityLabel='Home'
-                        >
-                            <View className='h-[100%] w-[10%]'>
-                                <Image
-                                    source={require('../assets/home.png')}
-                                    className='object-contain h-full w-full'
-                                />
-                            </View>
-                            <Text className='text-base pl-1 text-white'>
-                                Home
+                        <Text color='#99F6E4' fontSize={12.5} fontWeight='500'>
+                            Doctor workspace
+                        </Text>
+                    </YStack>
+                </XStack>
+                <XStack marginTop={16} borderRadius={14} paddingHorizontal={16} paddingVertical={12} alignItems='center' backgroundColor='rgba(255,255,255,0.08)' gap={8}>
+                    <Ionicons name='business-outline' size={16} color='#5EEAD4' />
+                    <Text fontSize={12.5} fontWeight='700' color='#E2E8F0'>
+                        {(doctor?.caretaker || []).length} linked home{(doctor?.caretaker || []).length === 1 ? '' : 's'}
+                    </Text>
+                </XStack>
+            </YStack>
+
+            <YStack flex={1} paddingHorizontal={12} paddingBottom={insets.bottom + 16}>
+                <MenuItem icon='clipboard-outline' label='Review queue' onPress={() => { drawer.current?.closeDrawer(); navigation.navigate('Doctor'); }} />
+                <Button onPress={() => setDropdown(!dropdown)} paddingHorizontal={16} paddingVertical={10} borderRadius={14} marginBottom={4} backgroundColor='transparent' press={{ opacity: 0.75 }}>
+                    <XStack alignItems='center' flex={1}>
+                        <YStack width={40} height={40} alignItems='center' justifyContent='center' borderRadius={12} marginRight={12} backgroundColor='rgba(255,255,255,0.12)'>
+                            <Ionicons name='business-outline' size={19} color='#fff' />
+                        </YStack>
+                        <Text flex={1} fontSize={14.5} fontWeight='700' color='white'>Linked homes</Text>
+                        <Ionicons name={dropdown ? 'chevron-up' : 'chevron-down'} size={16} color='rgba(255,255,255,0.5)' />
+                    </XStack>
+                </Button>
+
+                {dropdown && (
+                    <YStack marginLeft={16} marginBottom={8} borderRadius={14} padding={8} backgroundColor='rgba(255,255,255,0.06)'>
+                        {(doctor?.caretaker || []).length === 0 ? (
+                            <Text color='#99F6E4' fontSize={12.5} paddingHorizontal={12} paddingVertical={8}>
+                                No homes linked yet. Use the + key button to add one.
                             </Text>
-                        </TouchableOpacity>
-                        <View className='flex-row p-2 h-[7%] w-full items-center'>
-                            <TouchableWithoutFeedback
-                                className='flex w-full h-full'
-                                onPress={() => setDropdown(!dropdown)}
-                            >
-                                <View className='flex-row items-center w-full h-full'>
-                                    <View className='h-[100%] w-[10%]'>
-                                        <Image
-                                            source={require('../assets/keys.png')}
-                                            className='object-contain h-full w-full'
-                                        />
-                                    </View>
-                                    <Text className='text-base pl-1 text-white'>
-                                        Manage Old Age Homes
-                                    </Text>
-                                    <View className='flex items-center justify-center h-full w-[20%]'>
-                                        {dropdown ? (
-                                            <Image
-                                                source={require('../assets/arrow_up.png')}
-                                                className='object-contain h-[60%] w-[60%]'
-                                            />
-                                        ) : (
-                                            <Image
-                                                source={require('../assets/arrow_down.png')}
-                                                className='object-contain h-[60%] w-[60%]'
-                                            />
-                                        )}
-                                    </View>
-                                </View>
-                            </TouchableWithoutFeedback>
-                        </View>
-                        {dropdown && (
-                            <View className='flex h-fit ml-6 w-full'>
-                                {(doctor?.caretaker || []).map((c, index) => (
-                                    <View
-                                        key={index}
-                                        className='flex-row items-center h-fit w-[90%]'
-                                    >
-                                        <Text className='text-base text-white'>
-                                            {c.name}
+                        ) : (
+                            (doctor?.caretaker || []).map((c, index) => (
+                                <XStack key={index} alignItems='center' paddingHorizontal={12} paddingVertical={8} gap={10}>
+                                    <YStack width={32} height={32} alignItems='center' justifyContent='center' borderRadius={16} backgroundColor='$brand'>
+                                        <Text color='white' fontSize={13} fontWeight='800'>
+                                            {(c.name || 'H').charAt(0).toUpperCase()}
                                         </Text>
-                                        <TouchableOpacity
-                                            onPress={() => deletekey(c.id)}
-                                            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                                            accessibilityRole='button'
-                                            accessibilityLabel={`Remove ${c.name}`}
-                                            className='h-11 w-11 justify-center items-center ml-auto'
-                                        >
-                                            <Image
-                                                source={require('../assets/delete.png')}
-                                                className='h-5 w-5'
-                                            />
-                                        </TouchableOpacity>
-                                    </View>
-                                ))}
-                            </View>
+                                    </YStack>
+                                    <Text flex={1} fontSize={13.5} fontWeight='600' color='white' numberOfLines={1}>
+                                        {c.name}
+                                    </Text>
+                                    <Button
+                                        onPress={() => deletekey(c.id)}
+                                        width={36}
+                                        height={36}
+                                        alignItems='center'
+                                        justifyContent='center'
+                                        borderRadius={18}
+                                        backgroundColor='rgba(220,38,38,0.2)'
+                                        press={{ opacity: 0.7 }}
+                                    >
+                                        <Ionicons name='trash-outline' size={15} color='#FCA5A5' />
+                                    </Button>
+                                </XStack>
+                            ))
                         )}
-                        <TouchableOpacity
-                            className='flex-row p-2 items-center h-[7%] w-full'
-                            onPress={() => {
-                                drawer.current?.closeDrawer();
-                                navigation.navigate('About');
-                            }}
-                            accessibilityRole='button'
-                            accessibilityLabel='About us'
-                        >
-                            <View className='h-[100%] w-[10%]'>
-                                <Image
-                                    source={require('../assets/info.png')}
-                                    className='object-contain h-full w-full'
-                                />
-                            </View>
-                            <Text className='text-base pl-1 text-white'>
-                                About us
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            className='flex-row p-2 items-center h-[7%] w-full'
-                            onPress={() => {
-                                drawer.current?.closeDrawer();
-                                navigation.navigate('Feedback');
-                            }}
-                            accessibilityRole='button'
-                            accessibilityLabel='Feedback'
-                        >
-                            <View className='h-[100%] w-[10%]'>
-                                <Image
-                                    source={require('../assets/feedback.png')}
-                                    className='object-contain h-full w-full'
-                                />
-                            </View>
-                            <Text className='text-base pl-1 text-white'>
-                                Feedback
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            className='flex-row p-2 items-center h-[7%] w-full'
-                            onPress={logout}
-                        >
-                            <View className='h-[100%] w-[10%]'>
-                                <Image
-                                    source={require('../assets/logout.png')}
-                                    className='object-contain h-full w-full'
-                                />
-                            </View>
-                            <Text className='text-base pl-1 text-white'>
-                                Logout
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </View>
+                    </YStack>
+                )}
+
+                <MenuItem icon='information-circle-outline' label='About us' onPress={() => { drawer.current?.closeDrawer(); navigation.navigate('About'); }} />
+                <MenuItem icon='chatbubble-ellipses-outline' label='Feedback' onPress={() => { drawer.current?.closeDrawer(); navigation.navigate('Feedback'); }} />
+                <YStack flex={1} />
+                <MenuItem icon='log-out-outline' label='Log out' danger onPress={logout} />
+                <Text textAlign='center' fontSize={11} marginTop={4} color='rgba(255,255,255,0.4)'>
+                    Saanjh Sahayak · v1.0
+                </Text>
+            </YStack>
+        </YStack>
     );
 }
