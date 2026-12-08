@@ -22,7 +22,8 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
     // Skipped while unfocused so BACK-navigation doesn't fire
     // background refetches. NOTE: with initialInfo (the Caretaker path)
     // this re-applies the parent's data; real freshness there comes from
-    // the parent bulk fetch in Caretaker.jsx, which also watches focus.
+    // the parent bulk fetch in Caretaker.jsx, which is chained off the
+    // focus-watched list result (not off focus directly).
     const isFocused = useIsFocused();
 
     useEffect(() => {

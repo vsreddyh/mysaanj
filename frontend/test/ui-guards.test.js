@@ -289,10 +289,12 @@ test('search pill input sets no lineHeight (hides typed text on Android)', () =>
 
 test('caretaker bulk is chained off the focus-watched list fetch', () => {
     // One BACK = one list fetch + one bulk: the list effect watches
-    // isFocused, and the bulk effect watches the list result (no direct
-    // focus dep), so it runs once when the result lands — never
-    // bulk(old list) + bulk(new list). Same ids must still refetch (card
-    // data changes under stable patient ids), so no id-compare bail-out.
+    // isFocused (and the refresh toggle), and the bulk effect watches the
+    // list result alone — no focus dep (BACK double-fire), no refreshing
+    // dep (refresh-timer-after-blur background run, refresh double-fire,
+    // stale rerun after a failed list fetch). Same ids must still refetch
+    // (card data changes under stable patient ids), so no id-compare
+    // bail-out.
     const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
     const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
     const byBody = (needle) => chunks.find((chunk) => chunk.includes(needle));
@@ -302,14 +304,18 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
     const listDeps = lastDeps(listFx);
     const bulkDeps = lastDeps(bulkFx);
     assert.ok(
-        listDeps && listDeps.deps.includes('isFocused'),
-        'the list fetch effect must watch isFocused'
+        listDeps &&
+            listDeps.deps.includes('isFocused') &&
+            listDeps.deps.includes('refreshing'),
+        'the list fetch effect must watch focus and refresh'
     );
     assert.ok(
         bulkDeps &&
+            bulkDeps.deps.includes('ready') &&
             bulkDeps.deps.includes('list') &&
-            !bulkDeps.deps.includes('isFocused'),
-        'the bulk effect must be chained off list, not off focus'
+            !bulkDeps.deps.includes('isFocused') &&
+            !bulkDeps.deps.includes('refreshing'),
+        'the bulk effect must watch the list result alone'
     );
     assert.ok(
         /if\s*\(\s*!list/.test(bulkFx),

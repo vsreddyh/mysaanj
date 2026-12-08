@@ -66,12 +66,14 @@ export default function Caretaker({ navigation, route }) {
     }, [ready, isFocused, refreshing]);
 
     useEffect(() => {
-        // Chained off the list result, not off focus: the list effect above
-        // watches isFocused, so one BACK fires one list fetch and this runs
-        // once when its result lands — never bulk(old list) + bulk(new
-        // list). Same ids must still refetch (card data changes under stable
-        // patient ids), so no id-compare bail-out. Blur cannot trigger this
-        // (no focus dep) and a failed list fetch leaves cached cards alone.
+        // Chained off the list result alone — not off focus and not off
+        // the refresh toggle. The list effect above watches both, so one
+        // BACK fires one list fetch and this runs once when its result
+        // lands: never bulk(old list) + bulk(new list), and never a
+        // background run from a refresh timer expiring after blur. A
+        // failed list fetch sets no list, so cached cards are left alone.
+        // Same ids must still refetch (card data changes under stable
+        // patient ids), so no id-compare bail-out.
         if (!ready) return;
         if (!list || list.length === 0) {
             setCards({});
@@ -108,7 +110,7 @@ export default function Caretaker({ navigation, route }) {
         return () => {
             cancelled = true;
         };
-    }, [ready, list, refreshing]);
+    }, [ready, list]);
 
     // Referentially stable navigation-view callback, recreated only when its
     // inputs change — not a fresh closure on every parent render.
