@@ -6,7 +6,7 @@ import CSidebar from '../components/Sidebar';
 import PatientForm from '../components/PatientForm';
 import { api } from '../api/client';
 import { useRequireSession } from '../api/useRequireSession';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { showMessage } from '../components/feedback';
 import { ScrollView } from 'tamagui';
 const { width } = Dimensions.get('window');
@@ -15,6 +15,9 @@ export default function CreatePatient({ navigation }) {
     const ready = useRequireSession(navigation, 'Caretaker');
     const drawer = useRef(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    // Passed to the drawer content so its menu fetch runs on focus and
+    // skips while this screen sits backgrounded under pushed screens.
+    const isFocused = useIsFocused();
 
     useFocusEffect(
         useCallback(() => {
@@ -79,7 +82,7 @@ export default function CreatePatient({ navigation }) {
             drawerPosition='left'
             onDrawerOpen={() => setDrawerOpen(true)}
             onDrawerClose={() => setDrawerOpen(false)}
-            renderNavigationView={() => <CSidebar drawer={drawer} navigation={navigation} />}
+            renderNavigationView={() => <CSidebar drawer={drawer} navigation={navigation} isFocused={isFocused} />}
         >
             <YStack flex={1} backgroundColor='$canvas'>
                 <Searchbar2 drawer={drawer} navigation={navigation} setsave={setsave} />

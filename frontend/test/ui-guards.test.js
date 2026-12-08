@@ -182,40 +182,54 @@ test('search pill input sets no lineHeight (hides typed text on Android)', () =>
 
 test('caretaker bulk fetch (the initialInfo freshness source) watches focus', () => {
     // PatientCard with initialInfo re-applies parent data on focus; real
-    // freshness on that path comes from this bulk fetch, so pin its dep
-    // array instead of matching a bare substring. The empty-list reset
-    // must stay behind its own guard so a blur preserves cached cards.
+    // freshness on that path comes from this bulk fetch, so pin the dep
+    // array AND the split guard on the bulk effect itself — not file-wide.
     const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
-    const depLists = [...src.matchAll(/\}, \[([^\]]*)\]\)/g)].map((m) =>
-        m[1].split(',').map((d) => d.trim())
-    );
+    const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
+    const bulk = chunks.find((chunk) => {
+        const deps = chunk.match(/\},\s*\[([^\]]*)\]\)/);
+        return (
+            deps &&
+            /\blist\b/.test(deps[1]) &&
+            /\bisFocused\b/.test(deps[1])
+        );
+    });
     assert.ok(
-        depLists.some(
-            (deps) => deps.includes('list') && deps.includes('isFocused')
-        ),
-        'the cards bulk fetch effect must depend on isFocused'
+        bulk,
+        'the cards bulk fetch effect must depend on list + isFocused'
     );
+    const splitGuardAt = bulk.indexOf('if (!ready || !isFocused) return;');
+    const emptyResetAt = bulk.indexOf('if (!list');
     assert.ok(
-        /if\s*\(!ready \|\| !isFocused\) return;/.test(src),
-        'blur must return before the empty-list cache reset'
+        splitGuardAt !== -1 &&
+            emptyResetAt !== -1 &&
+            splitGuardAt < emptyResetAt,
+        'blur must return before the empty-list cache reset in the bulk effect'
     );
 });
 
 test('every isFocused-watching fetch skips while unfocused', () => {
-    // An isFocused dep without an !isFocused guard fires the fetch on
-    // blur (navigate-away) as well as on focus - background traffic.
+    // Per-effect, not per-file: split each file into useEffect chunks; any
+    // chunk whose own dep array mentions isFocused must guard on it in the
+    // same chunk, or it fires on blur (navigate-away) as well as on focus.
     const bad = [];
     for (const f of files) {
         if (!/\.jsx$/.test(f)) continue;
         const src = read(f);
-        if (/isFocused\s*\]/.test(src) && !/!isFocused/.test(src)) {
-            bad.push(rel(f));
+        const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
+        for (const chunk of chunks) {
+            const deps = chunk.match(/\},\s*\[([^\]]*)\]\)/);
+            if (!deps || !/\bisFocused\b/.test(deps[1])) continue;
+            const head = chunk.slice(0, deps.index);
+            if (!/!isFocused/.test(head)) {
+                bad.push(`${rel(f)} (deps [${deps[1]}])`);
+            }
         }
     }
     assert.deepEqual(
         bad,
         [],
-        'isFocused in deps without an !isFocused guard fires on blur'
+        'isFocused in an effect deps without a guard in the same effect fires on blur'
     );
 });
 
