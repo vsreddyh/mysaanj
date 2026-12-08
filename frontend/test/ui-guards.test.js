@@ -4,7 +4,7 @@
 // explicit devDependencies — run `npm ci` first). They encode regressions
 // that were each found the hard way on-device or in review:
 //
-// - `press={{...}}` is not a Tamagui prop (it is silently ignored); the
+// - Any `press=...` is not a Tamagui prop (it is silently ignored); the
 //   press feedback API is `pressStyle`. A bare `press` prop means dead UI.
 // - `transition='<key>'` does not select an animation driver key; animation
 //   keys are selected via the `animation` prop. A string transition is dead.
@@ -60,15 +60,16 @@ function lastDeps(chunk) {
         : null;
 }
 
-test('no press={{ props (Tamagui press feedback is pressStyle)', () => {
-    // Allow spacing/newlines between tokens: press = {{ ... }}.
+test('no press= props (Tamagui press feedback is pressStyle)', () => {
+    // Any spacing/newlines between tokens; any press= value is dead in
+    // Tamagui (pressStyle is the API), single- or double-brace alike.
     const offenders = files.filter((f) =>
-        /press\s*=\s*\{\s*\{/.test(read(f))
+        /press\s*=/.test(read(f))
     );
     assert.deepEqual(
         offenders.map(rel),
         [],
-        'bare press={{...}} is ignored by Tamagui - use pressStyle'
+        'bare press=... is ignored by Tamagui - use pressStyle'
     );
 });
 
@@ -328,6 +329,39 @@ test('every isFocused-watching fetch skips while unfocused', () => {
     // Per-effect, not per-file: split each file into useEffect chunks; any
     // chunk whose own dep array mentions isFocused must guard on it in the
     // same chunk, or it fires on blur (navigate-away) as well as on focus.
+    // Only a top-level early return counts: comments and nested-function
+    // guards do not stop the effect body itself.
+    const codeLines = (s) =>
+        s
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/^\s*\/\/.*$/gm, '')
+            .split('\n');
+    // The guard must sit at the effect body's own indent (first statement
+    // level under useEffect) — a comment or a nested-function guard with
+    // the same text does not stop the effect body itself. Indent is read
+    // off the chunk, so this holds for any file base indent.
+    const topGuarded = (chunk, head) => {
+        const lines = codeLines(head);
+        const second = lines.findIndex(
+            (ln, idx) => idx > 0 && /\S/.test(ln)
+        );
+        const bi = second === -1 ? '    ' : lines[second].match(/^\s*/)[0];
+        const atBody = (ln) =>
+            ln.length > bi.length && ln.startsWith(bi) && /\S/.test(ln[bi]);
+        for (let i = 0; i < lines.length; i++) {
+            const ln = lines[i];
+            if (!atBody(ln) || !/!isFocused/.test(ln)) continue;
+            if (/\bif\s*\(.*\)\s*return\b/.test(ln)) return true;
+            if (new RegExp('^' + bi + 'if\\s*\\(.*\\)\\s*\\{\\s*$').test(ln)) {
+                for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
+                    const inner = lines[j];
+                    if (/^\s*return\b/.test(inner)) return true;
+                    if (atBody(inner)) break;
+                }
+            }
+        }
+        return false;
+    };
     const bad = [];
     for (const f of files) {
         const src = read(f);
@@ -335,8 +369,7 @@ test('every isFocused-watching fetch skips while unfocused', () => {
         for (const chunk of chunks) {
             const found = lastDeps(chunk);
             if (!found || !/\bisFocused\b/.test(found.deps.join(','))) continue;
-            const head = chunk.slice(0, found.index);
-            if (!/!isFocused/.test(head)) {
+            if (!topGuarded(chunk, chunk.slice(0, found.index))) {
                 bad.push(`${rel(f)} (deps [${found.deps.join(', ')}])`);
             }
         }
@@ -357,10 +390,10 @@ test('focus-driven fetches keep their isFocused dep (dep+guard cannot go togethe
     // dep, the async ready flip never refires the effect and the screen
     // sits on its loading view forever.
     const pinned = [
-        ['screens/Doctor.jsx', '/en/getreports', ['ready', 'isFocused']],
-        ['components/PatientInfo.jsx', 'getpatient?id=', ['ready', 'isFocused']],
-        ['components/Sidebar.jsx', 'getoldagehomeinfo', ['isFocused']],
-        ['components/Dsidebar.jsx', 'getdoctorinfo', ['isFocused']],
+        ['screens/Doctor.jsx', '/en/getreports', ['ready', 'isFocused', 'refreshing', 'addkey']],
+        ['components/PatientInfo.jsx', 'getpatient?id=', ['ready', 'refreshing', 'isFocused', 'info']],
+        ['components/Sidebar.jsx', 'getoldagehomeinfo', ['refresh', 'isFocused', 'refreshing']],
+        ['components/Dsidebar.jsx', 'getdoctorinfo', ['isFocused', 'refreshing', 'refresh', 'linkVersion']],
         ['api/useRequireSession.js', '/en/checksession', ['isFocused']],
     ];
     const missing = [];

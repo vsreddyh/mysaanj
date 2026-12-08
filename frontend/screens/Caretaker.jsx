@@ -52,26 +52,37 @@ export default function Caretaker({ navigation, route }) {
 
     useEffect(() => {
         if (!ready || !isFocused) return;
+        let cancelled = false;
         async function getcurr() {
             try {
                 const response1 = await api.get('/en/getpatients');
+                // Blurred mid-fetch: the screen is backgrounded, so publish
+                // nothing — otherwise setlist lands unfocused and fires the
+                // chained bulk fetch in the background.
+                if (cancelled) return;
                 setlist(response1.data);
                 setLoadError(null);
             } catch (error) {
+                if (cancelled) return;
                 console.log(error);
                 setLoadError('Failed to load residents.');
             }
         }
         getcurr();
+        return () => {
+            cancelled = true;
+        };
     }, [ready, isFocused, refreshing]);
 
     useEffect(() => {
         // Chained off the list result alone — not off focus and not off
         // the refresh toggle. The list effect above watches both, so one
         // BACK fires one list fetch and this runs once when its result
-        // lands: never bulk(old list) + bulk(new list), and never a
-        // background run from a refresh timer expiring after blur. A
-        // failed list fetch sets no list, so cached cards are left alone.
+        // lands: never bulk(old list) + bulk(new list). Background runs
+        // are cut off at the source: a refresh timer expiring after blur
+        // finds no setlist, and a list resolving after blur is discarded
+        // by the list effect's cancelled flag. A failed list fetch sets no
+        // list, so cached cards are left alone.
         // Same ids must still refetch (card data changes under stable
         // patient ids), so no id-compare bail-out.
         if (!ready) return;
