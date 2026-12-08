@@ -29,7 +29,6 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         if (!isFocused) return;
         setLoadError(false);
         if (initialInfo) {
-        if (initialInfo) {
             settotinfo(initialInfo);
             const f = new Date(initialInfo.DOB);
             if (!Number.isNaN(f.getTime())) {

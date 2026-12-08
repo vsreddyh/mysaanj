@@ -24,8 +24,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 
-function walk(dir, out = []) {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+function walk(dir, out = []) {    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (full.includes('node_modules')) continue;
         if (entry.isDirectory()) walk(full, out);
@@ -167,4 +166,32 @@ test('caretaker bulk fetch (the initialInfo freshness source) watches focus', ()
         /isFocused/.test(src),
         'Caretaker cards fetch must watch focus'
     );
+});
+
+test('every frontend module parses (catches edit typos before Metro does)', () => {
+    // Metro only fails at runtime on the device; a duplicated brace like
+    // `if (x) { if (x) {` once shipped to the emulator red-screened the
+    // whole app. Parse everything here instead.
+    let babel;
+    let preset;
+    try {
+        babel = require('@babel/core');
+        preset = require('babel-preset-expo');
+    } catch {
+        console.log('skip: @babel/core not installed');
+        return;
+    }
+    const failures = [];
+    for (const f of files) {
+        if (!/\.(jsx|js)$/.test(f)) continue;
+        try {
+            babel.transformSync(fs.readFileSync(f, 'utf8'), {
+                presets: [preset],
+                filename: f,
+            });
+        } catch (error) {
+            failures.push(`${rel(f)}: ${String(error.message).split('\n')[0]}`);
+        }
+    }
+    assert.deepEqual(failures, [], 'unparseable frontend modules');
 });
