@@ -66,7 +66,17 @@ export default function PDF({ navigation, route }) {
                 </YStack>
             </XStack>
             <YStack flex={1} backgroundColor='$canvas' borderTopLeftRadius={24} borderTopRightRadius={24} overflow='hidden'>
-                {pdf ? (
+                {loadError ? (
+                    <YStack flex={1} alignItems='center' justifyContent='center' padding={32}>
+                        <YStack width={64} height={64} alignItems='center' justifyContent='center' borderRadius={32} backgroundColor='white' borderColor='$line' borderWidth={1}>
+                            <Ionicons name='alert-circle-outline' size={30} color='#DC2626' />
+                        </YStack>
+                        <Text marginTop={12} fontSize={15} fontWeight='700' color='$ink' textAlign='center'>{loadError}</Text>
+                        <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
+                            <Text color='$brand' fontWeight='800'>Go home</Text>
+                        </Button>
+                    </YStack>
+                ) : pdf ? (
                     <Pdf
                         source={source}
                         trustAllCerts={false}
@@ -77,16 +87,6 @@ export default function PDF({ navigation, route }) {
                         }}
                         style={styles.pdf}
                     />
-                ) : loadError ? (
-                    <YStack flex={1} alignItems='center' justifyContent='center' padding={32}>
-                        <YStack width={64} height={64} alignItems='center' justifyContent='center' borderRadius={32} backgroundColor='white' borderColor='$line' borderWidth={1}>
-                            <Ionicons name='alert-circle-outline' size={30} color='#DC2626' />
-                        </YStack>
-                        <Text marginTop={12} fontSize={15} fontWeight='700' color='$ink' textAlign='center'>{loadError}</Text>
-                        <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
-                            <Text color='$brand' fontWeight='800'>Go home</Text>
-                        </Button>
-                    </YStack>
                 ) : (
                     <YStack flex={1} alignItems='center' justifyContent='center' gap={12}>
                         <ActivityIndicator size='large' color='#1D4ED8' />
