@@ -63,7 +63,7 @@ export default function PatientCard({ patientinfo, navigation, initialInfo, bulk
         };
     }, [patientinfo, initialInfo, isFocused, bulkPending]);
 
-    if (loadError) {
+    if (loadError && !totinfo) {
         return (
             <XStack
                 backgroundColor='white'
@@ -90,6 +90,26 @@ export default function PatientCard({ patientinfo, navigation, initialInfo, bulk
     const unverified = (totinfo.unverifiedreports || []).length;
 
     return (
+        <>
+            {loadError && (
+                <XStack
+                    backgroundColor='$amberSoft'
+                    borderColor='#FDE68A'
+                    borderWidth={1}
+                    borderRadius={14}
+                    marginTop={12}
+                    width='92%'
+                    paddingHorizontal={16}
+                    paddingVertical={10}
+                    alignItems='center'
+                    gap={8}
+                >
+                    <Ionicons name='time-outline' size={15} color='#B45309' />
+                    <Text fontSize={12.5} fontWeight='700' color='#92400E'>
+                        Could not refresh. Showing last known info.
+                    </Text>
+                </XStack>
+            )}
         <Button
             backgroundColor='white'
             borderColor='$line'
@@ -147,5 +167,6 @@ export default function PatientCard({ patientinfo, navigation, initialInfo, bulk
             </XStack>
             </YStack>
         </Button>
+        </>
     );
 }

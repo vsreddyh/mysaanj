@@ -120,7 +120,15 @@ export default function Doctor({ navigation, route }) {
                     scrollEnabled
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor='#0F766E' />}
                 >
-                    {loadError ? (
+                    {loadError && list !== null && (
+                        <XStack width='92%' marginTop={16} borderRadius={14} backgroundColor='$amberSoft' borderColor='#FDE68A' borderWidth={1} paddingHorizontal={16} paddingVertical={12} alignItems='center' gap={8}>
+                            <Ionicons name='time-outline' size={16} color='#B45309' />
+                            <Text flex={1} fontSize={12.5} fontWeight='700' color='#92400E'>
+                                Could not refresh. Showing last known reports.
+                            </Text>
+                        </XStack>
+                    )}
+                    {loadError && list === null ? (
                         <YStack width='92%' marginTop={16} borderRadius={20} backgroundColor='white' borderColor='#FECACA' borderWidth={1} padding={24} alignItems='center'>
                             <YStack width={56} height={56} alignItems='center' justifyContent='center' borderRadius={28} backgroundColor='$dangerSoft'>
                                 <Ionicons name='cloud-offline-outline' size={26} color='#DC2626' />

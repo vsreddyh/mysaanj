@@ -168,12 +168,23 @@ function topGuarded(head, token = '!isFocused') {
         /\S/.test(ln[bi.length]);
     // isFocused ===/== false, false ===/== isFocused, and isFocused !==/!=
     // true all skip identically to !isFocused for a boolean focus flag.
-    const hasToken = (ln) =>
-        ln.includes(token) ||
-        (token === '!isFocused' &&
-            (/isFocused\s*={2,3}\s*false/.test(ln) ||
+    // Any other token must appear in positive form: `if (!bulkPending)`
+    // would suppress exactly when it should fetch.
+    const hasToken = (ln) => {
+        if (token === '!isFocused') {
+            return (
+                ln.includes(token) ||
+                /isFocused\s*={2,3}\s*false/.test(ln) ||
                 /false\s*={2,3}\s*isFocused/.test(ln) ||
-                /isFocused\s*!={1,2}\s*true/.test(ln)));
+                /isFocused\s*!={1,2}\s*true/.test(ln)
+            );
+        }
+        if (!ln.includes(token)) return false;
+        const negated = new RegExp(
+            '![ \\t]*' + token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        );
+        return !negated.test(ln);
+    };
     for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
         if (!atBody(ln) || !hasToken(ln)) continue;
@@ -516,6 +527,39 @@ test('report and patient cards refetch on focus, not just mount', () => {
     );
 });
 
+test('error views yield to cached data (banner + stale, not blank)', () => {
+    // A transient failure on BACK must not blank a populated screen: the
+    // full error shows only when there is nothing cached, otherwise a
+    // banner sits above the stale data. Pin both the gated condition and
+    // the banner copy per surface (strings kept for copy, code structure
+    // checked on stripped code).
+    const check = (file, condRe, banner) => {
+        const { code, bare } = scan(read(path.join(ROOT, file)));
+        assert.ok(condRe.test(bare), `${file} must gate its full error on empty cache`);
+        assert.ok(code.includes(banner), `${file} must banner stale data on refresh failure`);
+    };
+    check(
+        'screens/Caretaker.jsx',
+        /loadError && list === null|list === null && loadError/,
+        'Could not refresh. Showing last known residents.'
+    );
+    check(
+        'screens/Doctor.jsx',
+        /loadError && list === null|list === null && loadError/,
+        'Could not refresh. Showing last known reports.'
+    );
+    check(
+        'components/ReportCard.jsx',
+        /loadError && !data|!data && loadError/,
+        'Could not refresh. Showing last known report.'
+    );
+    check(
+        'components/PatientCard.jsx',
+        /loadError && !totinfo|!totinfo && loadError/,
+        'Could not refresh. Showing last known info.'
+    );
+});
+
 test('search pill input sets no lineHeight (hides typed text on Android)', () => {
     const src = read(path.join(ROOT, 'components', 'Searchbar1.jsx'));
     // Bound the slice to the SearchPill component: a lineHeight on some
@@ -583,6 +627,12 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
     assert.ok(
         /isFocusedRef\.current\s*=\s*isFocused/.test(scan(src).bare),
         'the focus ref must stay wired to useIsFocused'
+    );
+    // Merge, don't replace: a partial bulk failure must keep the previous
+    // data for failed keys instead of blanking them.
+    assert.ok(
+        /\.\.\.(prev|merged)/.test(bulkBare),
+        'the bulk publish must merge into cached cards, not replace them'
     );
 });
 
