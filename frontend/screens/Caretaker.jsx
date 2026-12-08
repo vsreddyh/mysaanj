@@ -107,8 +107,8 @@ export default function Caretaker({ navigation, route }) {
         };
     }, [ready, list, isFocused, refreshing]);
 
-    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
-    // the drawer content on every parent render (dim-scrim-only opens).
+    // Referentially stable navigation-view callback, recreated only when its
+    // inputs change — not a fresh closure on every parent render.
     // NOTE: must stay above the `!ready` early return — hooks cannot run
     // conditionally or the hook count changes between renders (redbox).
     // refreshing/onRefresh stay in deps deliberately: the drawer menu

@@ -39,9 +39,10 @@ export default function Dsidebar({ drawer, navigation, refreshing, onRefresh, li
     const [refresh, setrefresh] = useState(false);
     const insets = useSafeAreaInsets();
     const [fetchError, setFetchError] = useState(null);
-    // Subscribed here (not via props) so the drawer's render callback in
-    // the host screen stays referentially stable: a new callback identity
-    // remounts the drawer content, losing dropdown state and refetching.
+    // Subscribed here (not via props) so the host screen's render callback
+    // stays referentially stable: no focus prop to thread through means no
+    // re-creation on focus toggles, and a screen that omits the prop cannot
+    // silently break the menu fetch.
     const isFocused = useIsFocused();
 
     useEffect(() => {

@@ -70,11 +70,9 @@ export default function CreatePatient({ navigation }) {
         }
     }, [save, ok]);
 
-    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
-    // the drawer content on every parent render (dim-scrim-only opens).
-    // Must stay a useCallback above the `!ready` early return: an inline
-    // lambda here would recreate the function on every keystroke in
-    // PatientForm (info/setinfo live in this screen).
+    // Referentially stable navigation-view callback, recreated only when its
+    // inputs change — not a fresh closure on every keystroke in PatientForm
+    // (info/setinfo live in this screen).
     const renderNavView = useCallback(
         () => <CSidebar drawer={drawer} navigation={navigation} />,
         [navigation]

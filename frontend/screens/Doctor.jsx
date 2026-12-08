@@ -71,8 +71,8 @@ export default function Doctor({ navigation, route }) {
         getcurr();
     }, [ready, isFocused, refreshing, addkey]);
 
-    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
-    // the drawer content on every parent render (dim-scrim-only opens).
+    // Referentially stable navigation-view callback, recreated only when its
+    // inputs change — not a fresh closure on every parent render.
     // refreshing/onRefresh/linkVersion stay in deps deliberately: the drawer
     // menu refetches on parent pull-to-refresh, deleting/adding a key
     // refreshes the parent, and linking a home refreshes the doctor drawer
