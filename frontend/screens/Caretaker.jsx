@@ -54,6 +54,12 @@ export default function Caretaker({ navigation, route }) {
     const [cards, setCards] = useState({});
     const [cardsLoading, setCardsLoading] = useState(false);
     const [summariesDone, setSummariesDone] = useState(false);
+    // Identity of the list the last completed bulk published for. A card
+    // with no data suppresses its individual fetch while a bulk covering
+    // the current list is in flight or not yet run — otherwise every cold
+    // open and every newly added resident costs its card twice (bulk +
+    // individual for the same ids).
+    const bulkedListRef = useRef(null);
 
     useEffect(() => {
         if (!ready || !isFocused) return;
@@ -132,6 +138,7 @@ export default function Caretaker({ navigation, route }) {
                 setCardsLoading(false);
                 return;
             }
+            bulkedListRef.current = list;
             const next = {};
             for (const [key, value] of entries) {
                 if (value) next[key] = value;
@@ -236,7 +243,7 @@ export default function Caretaker({ navigation, route }) {
                                     patientinfo={patientinfo}
                                     navigation={navigation}
                                     initialInfo={cards[String(patientinfo)] || null}
-                                    bulkPending={cardsLoading}
+                                    bulkPending={bulkedListRef.current !== list}
                                 />
                             ))}
                         </>

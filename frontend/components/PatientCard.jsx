@@ -37,9 +37,12 @@ export default function PatientCard({ patientinfo, navigation, initialInfo, bulk
             }
             return;
         }
-        // Parent bulk in flight will supply this card's data momentarily
-        // (the card renders null until totinfo lands anyway) — fetching
-        // individually too would double every cold open to 2N.
+        // No parent data and the bulk hasn't covered the current list yet
+        // (in flight or not yet run): wait for it instead of firing an
+        // individual fetch for the same ids. The card renders null until
+        // totinfo lands regardless, so this only removes duplicate
+        // requests. Once the bulk has published for this list, a
+        // still-missing card falls through to its individual fetch below.
         if (bulkPending) return;
         let cancelled = false;
         async function x() {

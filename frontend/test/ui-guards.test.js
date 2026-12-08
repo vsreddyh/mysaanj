@@ -111,7 +111,7 @@ function codeLines(s) {
 // the guard sits at the effect body's own indent (first statement level),
 // so a comment or nested-function guard with the same text does not count.
 // Indent is read off the slice, so this holds for any file base indent.
-function topGuarded(head) {
+function topGuarded(head, token = '!isFocused') {
     const lines = codeLines(head);
     const second = lines.findIndex((ln, idx) => idx > 0 && /\S/.test(ln));
     const bi = second === -1 ? '    ' : lines[second].match(/^\s*/)[0];
@@ -121,7 +121,7 @@ function topGuarded(head) {
         /\S/.test(ln[bi.length]);
     for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
-        if (!atBody(ln) || !/!isFocused/.test(ln)) continue;
+        if (!atBody(ln) || !ln.includes(token)) continue;
         if (/\bif\s*\(.*\)\s*\{?\s*return\b/.test(ln)) return true;
         if (new RegExp('^' + bi + 'if\\s*\\(.*\\)\\s*\\{\\s*$').test(ln)) {
             for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
@@ -384,17 +384,29 @@ test('report and patient cards refetch on focus, not just mount', () => {
     );
     // Cold open mounts cards with initialInfo null while the bulk fetch is
     // in flight; without suppression each card would fire its individual
-    // fetch too (2N for the same ids). The card must skip its own fetch
-    // while the parent bulk is pending (it renders null until data lands
-    // anyway), and the host must pass the flag.
+    // fetch too (2N for the same ids). The suppression itself must be a
+    // top-level early return — a commented-out or nested check would fire
+    // before checking. The host must pass the flag, derived from whether
+    // the bulk has published for the current list.
+    const patientFx = stripComments(patientCard)
+        .split(/(?=useEffect\s*\()/g)
+        .slice(1)
+        .find((c) => c.includes('getpatientcard?id='));
     assert.ok(
-        /if\s*\([^)]*bulkPending[^)]*\)\s*return/.test(patientCard),
+        patientFx && topGuarded(patientFx, 'bulkPending'),
         'PatientCard must suppress its individual fetch while bulk is pending'
     );
-    const caretaker = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
     assert.ok(
-        /bulkPending=\{\s*cardsLoading\s*\}/.test(caretaker),
-        'Caretaker must pass bulkPending into PatientCard'
+        patientFx.search(/bulkPending/) < patientFx.search(/async function/),
+        'the suppression must precede the fetch it suppresses'
+    );
+    const caretakerCode = stripComments(
+        read(path.join(ROOT, 'screens', 'Caretaker.jsx'))
+    );
+    assert.ok(
+        /bulkPending=\{[^}]*\}/.test(caretakerCode) &&
+            /bulkedListRef\.current\s*!==\s*list/.test(caretakerCode),
+        'Caretaker must pass bulkPending derived from bulk coverage'
     );
 });
 
@@ -405,7 +417,7 @@ test('search pill input sets no lineHeight (hides typed text on Android)', () =>
     const start = src.indexOf('export function SearchPill');
     const end = src.indexOf('export default function Searchbar1');
     assert.ok(start !== -1 && end > start, 'SearchPill must exist');
-    const pill = src.slice(start, end);
+    const pill = stripComments(src.slice(start, end));
     assert.ok(
         !/lineHeight/.test(pill),
         'lineHeight on the single-line search Input paints an empty box on Android'
