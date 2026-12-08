@@ -10,8 +10,9 @@
 //   breaks transparent row/link/icon wrappers (search clear-X, accordion
 //   toggles, ghost links). Row wrappers must opt out explicitly.
 // - Tamagui v3 `Sheet` has no `Sheet.Frame` (v1/v2 API): content needs
-//   `Sheet.Container` + `Sheet.Background` (+ `ScrollView`), or the sheet
-//   red-screens on open.
+//   `Sheet.Container` + `Sheet.Background` (+ `ScrollView`). A stale
+//   `Sheet.Frame` red-screens on open; missing `Background`/`ScrollView`
+//   degrades to unstyled content and broken drag gestures.
 // - A `useCallback` below an early `return null` changes the hook count
 //   between renders and redboxes the screen on session state flips.
 // - `lineHeight` on the single-line search `Input` hides typed text on
@@ -42,7 +43,10 @@ const rel = (f) => path.relative(ROOT, f);
 const read = (f) => fs.readFileSync(f, 'utf8');
 
 test('no press={{ props (Tamagui press feedback is pressStyle)', () => {
-    const offenders = files.filter((f) => /press=\{\{/.test(read(f)));
+    // Allow spacing/newlines between tokens: press = {{ ... }}.
+    const offenders = files.filter((f) =>
+        /press\s*=\s*\{\{/.test(read(f))
+    );
     assert.deepEqual(
         offenders.map(rel),
         [],
@@ -50,12 +54,15 @@ test('no press={{ props (Tamagui press feedback is pressStyle)', () => {
     );
 });
 
-test("no transition='key' props (animation keys go via animation=)", () => {
-    const offenders = files.filter((f) => /transition='[^']*'/.test(read(f)));
+test("no transition key props (animation keys go via animation=)", () => {
+    // Any quote/brace style: the prop never wires an animation driver key.
+    const offenders = files.filter((f) =>
+        /transition=("[^"]*"|'[^']*'|\{[^}]*\})/.test(read(f))
+    );
     assert.deepEqual(
         offenders.map(rel),
         [],
-        "string transition='...' wires no animation driver - use animation="
+        "transition=... wires no animation driver - use animation="
     );
 });
 
@@ -87,17 +94,25 @@ test('addkey sheet uses the Tamagui v3 anatomy', () => {
     }
 });
 
-test('drawer render callbacks are hooked above the session early-return', () => {
+test('drawer render callbacks are hooked above every session early-return', () => {
+    // Every TOP-LEVEL hook call must precede every TOP-LEVEL conditional
+    // return, or the hook count changes between renders and the screen
+    // redboxes. (Nested `if...return` inside callbacks/fetchers is fine
+    // and ignored: only 4-space-indented component-body lines count.)
     for (const screen of ['Caretaker.jsx', 'Doctor.jsx', 'Patient.jsx']) {
         const matches = files.filter((f) => f.endsWith(`screens/${screen}`));
         assert.equal(matches.length, 1, `expected one ${screen}`);
-        const src = read(matches[0]);
-        const hookAt = src.indexOf('renderNavView = useCallback');
-        const guardAt = src.indexOf('if (!ready) return null');
-        assert.ok(hookAt !== -1, `${screen} must memoize renderNavigationView`);
+        const lines = read(matches[0]).split('\n');
+        const top = lines.filter((ln) => /^    \S/.test(ln));
+        const hookLines = top.filter((ln) => /\buse[A-Z]\w*\(/.test(ln));
+        const returnLines = top.filter((ln) => /\bif\s*\(.*\)\s*return\b/.test(ln));
+        assert.ok(hookLines.length > 0, `${screen} must use hooks`);
+        assert.ok(returnLines.length > 0, `${screen} must have a session guard`);
+        const lastHook = top.lastIndexOf(hookLines[hookLines.length - 1]);
+        const firstReturn = top.indexOf(returnLines[0]);
         assert.ok(
-            hookAt < guardAt,
-            `${screen}: useCallback below the early return changes the hook count between renders`
+            lastHook < firstReturn,
+            `${screen}: a hook below a conditional return changes the hook count between renders`
         );
     }
 });
@@ -131,10 +146,25 @@ test('report and patient cards refetch on focus, not just mount', () => {
 
 test('search pill input sets no lineHeight (hides typed text on Android)', () => {
     const src = read(path.join(ROOT, 'components', 'Searchbar1.jsx'));
-    const pill = src.slice(src.indexOf('export function SearchPill'));
-    assert.ok(pill.length > 0, 'SearchPill must exist');
+    // Bound the slice to the SearchPill component: a lineHeight on some
+    // later, unrelated Text must not fail this test.
+    const start = src.indexOf('export function SearchPill');
+    const end = src.indexOf('export default function Searchbar1');
+    assert.ok(start !== -1 && end > start, 'SearchPill must exist');
+    const pill = src.slice(start, end);
     assert.ok(
         !/lineHeight/.test(pill),
         'lineHeight on the single-line search Input paints an empty box on Android'
+    );
+});
+
+test('caretaker bulk fetch (the initialInfo freshness source) watches focus', () => {
+    // PatientCard with initialInfo re-applies parent data on focus; real
+    // freshness on that path comes from this bulk fetch, so it must
+    // refetch on focus too.
+    const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
+    assert.ok(
+        /isFocused/.test(src),
+        'Caretaker cards fetch must watch focus'
     );
 });

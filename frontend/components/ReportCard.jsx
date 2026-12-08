@@ -24,11 +24,14 @@ export default function ReportCard({ navigation, reportid }) {
     const [loadError, setLoadError] = useState(false);
     // Refetch on focus, not just mount: report docs can change
     // server-side (verified by doctor, file replaced) while this card
-    // stays mounted underneath the detail screens.
+    // stays mounted underneath the detail screens. Skipped while
+    // unfocused so BACK-navigation doesn't fire background refetches.
     const isFocused = useIsFocused();
 
     useEffect(() => {
+        if (!isFocused) return;
         let cancelled = false;
+        setLoadError(false);
         async function f1(id) {
             try {
                 const response = await api.get(`/en/getreport?id=${id}`);

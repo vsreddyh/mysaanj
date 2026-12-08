@@ -19,9 +19,16 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
     const [loadError, setLoadError] = useState(false);
     // Same freshness rule as ReportCard: re-resolve on focus so edits
     // made elsewhere (new reports, verified notes) show on return.
+    // Skipped while unfocused so BACK-navigation doesn't fire
+    // background refetches. NOTE: with initialInfo (the Caretaker path)
+    // this re-applies the parent's data; real freshness there comes from
+    // the parent bulk fetch in Caretaker.jsx, which also watches focus.
     const isFocused = useIsFocused();
 
     useEffect(() => {
+        if (!isFocused) return;
+        setLoadError(false);
+        if (initialInfo) {
         if (initialInfo) {
             settotinfo(initialInfo);
             const f = new Date(initialInfo.DOB);
