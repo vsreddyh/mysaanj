@@ -105,7 +105,7 @@ test('drawer render callbacks are hooked above every session early-return', () =
     // Otherwise the hook count changes between renders and the screen
     // redboxes. (Nested `if...return` inside callbacks/fetchers is fine
     // and ignored: only 4-space-indented component-body lines count.)
-    for (const screen of ['Caretaker.jsx', 'Doctor.jsx', 'Patient.jsx']) {
+    for (const screen of ['Caretaker.jsx', 'Doctor.jsx', 'Patient.jsx', 'CreatePatient.jsx']) {
         const matches = files.filter((f) => f.endsWith(`screens/${screen}`));
         assert.equal(matches.length, 1, `expected one ${screen}`);
         const lines = read(matches[0]).split('\n');
@@ -135,6 +135,32 @@ test('drawer render callbacks are hooked above every session early-return', () =
         assert.ok(
             hookIdx[hookIdx.length - 1] < returnIdx[0],
             `${screen}: a hook below a conditional return changes the hook count between renders`
+        );
+    }
+});
+
+test('drawers subscribe to focus internally; hosts keep stable callbacks', () => {
+    // Prop-drilling isFocused through renderNavigationView changes the
+    // callback identity on every focus toggle, remounting the drawer
+    // content (lost dropdown state + refetch). Sidebars subscribe
+    // themselves instead; hosts pass no focus prop.
+    for (const sidebar of ['components/Sidebar.jsx', 'components/Dsidebar.jsx']) {
+        const src = read(path.join(ROOT, sidebar));
+        assert.ok(
+            /const isFocused = useIsFocused\(\);/.test(src),
+            `${sidebar} must subscribe to focus internally`
+        );
+    }
+    for (const screen of [
+        'screens/Caretaker.jsx',
+        'screens/Doctor.jsx',
+        'screens/Patient.jsx',
+        'screens/CreatePatient.jsx',
+    ]) {
+        const src = read(path.join(ROOT, screen));
+        assert.ok(
+            !/isFocused=\{/.test(src),
+            `${screen} must not prop-drill isFocused into the drawer`
         );
     }
 });
@@ -214,7 +240,6 @@ test('every isFocused-watching fetch skips while unfocused', () => {
     // same chunk, or it fires on blur (navigate-away) as well as on focus.
     const bad = [];
     for (const f of files) {
-        if (!/\.jsx$/.test(f)) continue;
         const src = read(f);
         const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
         for (const chunk of chunks) {

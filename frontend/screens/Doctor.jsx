@@ -75,9 +75,9 @@ export default function Doctor({ navigation, route }) {
     // the drawer content on every parent render (dim-scrim-only opens).
     const renderNavView = useCallback(
         () => (
-            <Dsidebar drawer={drawer} navigation={navigation} isFocused={isFocused} refreshing={refreshing} onRefresh={onRefresh} linkVersion={linkVersion} />
+            <Dsidebar drawer={drawer} navigation={navigation} refreshing={refreshing} onRefresh={onRefresh} linkVersion={linkVersion} />
         ),
-        [navigation, isFocused, refreshing, onRefresh, linkVersion]
+        [navigation, refreshing, onRefresh, linkVersion]
     );
 
     if (!ready) return null;

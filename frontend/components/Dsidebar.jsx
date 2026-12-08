@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { YStack, XStack, Text, Button } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { showMessage } from './feedback';
 import { api } from '../api/client';
@@ -31,13 +32,17 @@ function MenuItem({ icon, label, onPress, danger }) {
     );
 }
 
-export default function Dsidebar({ drawer, navigation, isFocused, refreshing, onRefresh, linkVersion }) {
+export default function Dsidebar({ drawer, navigation, refreshing, onRefresh, linkVersion }) {
     const [dropdown, setDropdown] = useState(false);
     const [doctor, setdoctor] = useState(null);
     const [ddetails, setddetails] = useState(null);
     const [refresh, setrefresh] = useState(false);
     const insets = useSafeAreaInsets();
     const [fetchError, setFetchError] = useState(null);
+    // Subscribed here (not via props) so the drawer's render callback in
+    // the host screen stays referentially stable: a new callback identity
+    // remounts the drawer content, losing dropdown state and refetching.
+    const isFocused = useIsFocused();
 
     useEffect(() => {
         // Skip while unfocused like every other isFocused-watching fetch:

@@ -113,9 +113,9 @@ export default function Caretaker({ navigation, route }) {
     // conditionally or the hook count changes between renders (redbox).
     const renderNavView = useCallback(
         () => (
-            <CSidebar drawer={drawer} navigation={navigation} isFocused={isFocused} refreshing={refreshing} onRefresh={onRefresh} />
+            <CSidebar drawer={drawer} navigation={navigation} refreshing={refreshing} onRefresh={onRefresh} />
         ),
-        [navigation, isFocused, refreshing, onRefresh]
+        [navigation, refreshing, onRefresh]
     );
 
     if (!ready) return null;
