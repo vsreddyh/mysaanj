@@ -51,11 +51,43 @@ const rel = (f) => path.relative(ROOT, f);
 const read = (f) => fs.readFileSync(f, 'utf8');
 // Comment-stripped source for prose-vs-code guards: an explanatory comment
 // mentioning a dead API, or a commented-out element during debug, must
-// neither fail nor satisfy a structural check.
-const codeOf = (f) =>
-    read(f)
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^\s*\/\/.*$/gm, '');
+// neither fail nor satisfy a structural check. Full tokenizer: tracks
+// quotes (URLs and // inside strings are code, not comments); full-line
+// and trailing // outside strings are prose.
+function stripComments(src) {
+    let out = '';
+    let i = 0;
+    const n = src.length;
+    let q = null;
+    while (i < n) {
+        const ch = src[i];
+        if (q) {
+            out += ch;
+            if (ch === '\\') {
+                out += src[i + 1] ?? '';
+                i += 2;
+                continue;
+            }
+            if (ch === q) q = null;
+            i++;
+        } else if (ch === '"' || ch === "'" || ch === '`') {
+            q = ch;
+            out += ch;
+            i++;
+        } else if (ch === '/' && src[i + 1] === '/') {
+            while (i < n && src[i] !== '\n') i++;
+        } else if (ch === '/' && src[i + 1] === '*') {
+            i += 2;
+            while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++;
+            i += 2;
+        } else {
+            out += ch;
+            i++;
+        }
+    }
+    return out;
+}
+const codeOf = (f) => stripComments(read(f));
 
 // The effect's own dep array is the LAST [...] in its chunk; nested-hook
 // arrays earlier in the chunk must not be misattributed to the effect.
@@ -72,10 +104,7 @@ function lastDeps(chunk) {
 // comments are harmless: every matcher below also requires code tokens on
 // the same line.)
 function codeLines(s) {
-    return s
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^\s*\/\/.*$/gm, '')
-        .split('\n');
+    return stripComments(s).split('\n');
 }
 
 // True only for a top-level early return on !isFocused in the head slice:
@@ -131,16 +160,56 @@ test("no transition key props (animation keys go via animation=)", () => {
 });
 
 test('no bare Button without an explicit chrome opt-out', () => {
-    // A Button opening tag can span lines and contain `=>`, which also
-    // contains `>`, so mask arrows before matching the tag extent.
+    // Match whole opening tags brace- and quote-aware: [^>]* stops at the
+    // /> of icon={<Ionicons … />}, so a later prop would be missed and
+    // prop order would change the verdict. Comments are stripped first.
+    const buttonOpens = (src) => {
+        const tags = [];
+        let i = 0;
+        while (true) {
+            const start = src.indexOf('<Button', i);
+            if (start === -1) break;
+            const after = src[start + 7] || '';
+            if (!/[\s>/]/.test(after)) {
+                i = start + 7;
+                continue;
+            }
+            let j = start + 7;
+            let depth = 0;
+            let q = null;
+            for (; j < src.length; j++) {
+                const ch = src[j];
+                if (q) {
+                    if (ch === q && src[j - 1] !== '\\') q = null;
+                } else if (ch === '"' || ch === "'") {
+                    q = ch;
+                } else if (ch === '{') {
+                    depth++;
+                } else if (ch === '}') {
+                    depth--;
+                } else if (ch === '>' && depth === 0) {
+                    break;
+                }
+            }
+            tags.push({ tag: src.slice(start, j + 1), index: start });
+            i = j + 1;
+        }
+        return tags;
+    };
+    const bare = (tag) =>
+        !/backgroundColor/.test(tag) &&
+        !/background=/.test(tag) &&
+        !/chromeless/.test(tag) &&
+        !/unstyled/.test(tag) &&
+        !/variant=/.test(tag);
     const bad = [];
     for (const f of files) {
-        const src = codeOf(f).split('=>').join('__ARROW__');
-        const re = /<Button(?![^>]*backgroundColor)(?![^>]*background=)(?![^>]*chromeless)(?![^>]*unstyled)(?![^>]*variant=)[^>]*>/g;
-        let m;
-        while ((m = re.exec(src))) {
-            const line = src.slice(0, m.index).split('\n').length;
-            bad.push(`${rel(f)}:${line}`);
+        const src = codeOf(f);
+        for (const { tag, index } of buttonOpens(src)) {
+            if (bare(tag)) {
+                const line = src.slice(0, index).split('\n').length;
+                bad.push(`${rel(f)}:${line}`);
+            }
         }
     }
     assert.deepEqual(
@@ -155,9 +224,7 @@ test('addkey sheet uses the Tamagui v3 anatomy', () => {
     // Match rendered JSX tags, not prose: strip comments first so a
     // commented-out part cannot satisfy the check and a comment merely
     // mentioning a removed API cannot fail it.
-    const code = src
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^\s*\/\/.*$/gm, '');
+    const code = stripComments(src);
     assert.ok(!code.includes('<Sheet.Frame'), 'Sheet.Frame does not exist in v3');
     for (const part of ['<Sheet.Container', '<Sheet.Background', '<Sheet.ScrollView']) {
         assert.ok(code.includes(part), `addkey sheet must render ${part}`);
@@ -284,7 +351,7 @@ test('report and patient cards refetch on focus, not just mount', () => {
         const chunk = src
             .split(/(?=useEffect\s*\()/g)
             .slice(1)
-            .find((c) => c.includes(needle));
+            .find((c) => stripComments(c).includes(needle));
         const found = chunk && lastDeps(chunk);
         return found ? found.deps : [];
     };
@@ -340,7 +407,7 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
     // bail-out.
     const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
     const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
-    const byBody = (needle) => chunks.find((chunk) => chunk.includes(needle));
+    const byBody = (needle) => chunks.find((chunk) => stripComments(chunk).includes(needle));
     const listFx = byBody('/en/getpatients');
     const bulkFx = byBody('getpatientcard');
     assert.ok(listFx && bulkFx, 'both list and bulk effects must exist');
@@ -432,7 +499,7 @@ test('focus-driven fetches keep their isFocused dep (dep+guard cannot go togethe
         const chunk = src
             .split(/(?=useEffect\s*\()/g)
             .slice(1)
-            .find((c) => c.includes(needle));
+            .find((c) => stripComments(c).includes(needle));
         const found = chunk && lastDeps(chunk);
         const deps = found ? found.deps : [];
         for (const dep of required) {
@@ -457,14 +524,15 @@ test('isFocused-watching async effects discard late resolves after blur', () => 
     const bad = [];
     for (const f of files) {
         if (!/\.(jsx|js|ts|tsx)$/.test(f)) continue;
-        const src = read(f);
+        const src = codeOf(f);
         const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
         for (const chunk of chunks) {
             const found = lastDeps(chunk);
             if (!found || !/\bisFocused\b/.test(found.deps.join(','))) continue;
-            if (!/\bawait\b/.test(chunk)) continue;
-            if (!/cancelled/.test(chunk)) {
-                bad.push(`${rel(f)} (awaits without cancelled)`);
+            const code = stripComments(chunk);
+            if (!/\bawait\b/.test(code) && !/\.then\s*\(/.test(code)) continue;
+            if (!/\blet\s+cancelled\b/.test(code) || !/cancelled\s*=\s*true/.test(code)) {
+                bad.push(`${rel(f)} (async without wired cancelled)`);
             }
         }
     }
