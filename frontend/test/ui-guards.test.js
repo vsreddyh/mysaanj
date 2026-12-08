@@ -149,7 +149,7 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
     for (const sidebar of ['components/Sidebar.jsx', 'components/Dsidebar.jsx']) {
         const src = read(path.join(ROOT, sidebar));
         assert.ok(
-            /const isFocused\s*=\s*useIsFocused\s*\(\s*\)\s*;/.test(src),
+            /const isFocused\s*=\s*useIsFocused\s*\(\s*\)\s*;?/.test(src),
             `${sidebar} must subscribe to focus internally`
         );
     }
@@ -177,18 +177,33 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
     // stability accidents: parent pull-to-refresh refetches the drawer
     // menu (refreshing), deleting a key refreshes the parent (onRefresh),
     // linking a home refreshes the doctor drawer (linkVersion). Dropping
-    // one from the callback would stale-closure the drawer, so pin them.
-    const caretaker = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
+    // one from the callback would stale-closure the drawer, so pin them
+    // inside the renderNavView chunk itself — file-wide matching would
+    // also hit RefreshControl and pass without drawer forwarding.
+    const navChunk = (src, screen) => {
+        const m = src.match(
+            /const renderNavView\s*=\s*useCallback\s*\([\s\S]*?\n    \);/
+        );
+        assert.ok(m, `${screen} must define renderNavView via useCallback`);
+        return m[0];
+    };
+    const caretakerNav = navChunk(
+        read(path.join(ROOT, 'screens', 'Caretaker.jsx')),
+        'screens/Caretaker.jsx'
+    );
     assert.ok(
-        /refreshing\s*=\s*\{\s*refreshing\s*\}/.test(caretaker) &&
-            /onRefresh\s*=\s*\{\s*onRefresh\s*\}/.test(caretaker),
+        /refreshing\s*=\s*\{\s*refreshing\s*\}/.test(caretakerNav) &&
+            /onRefresh\s*=\s*\{\s*onRefresh\s*\}/.test(caretakerNav),
         'Caretaker must forward refreshing/onRefresh into the drawer'
     );
-    const doctor = read(path.join(ROOT, 'screens', 'Doctor.jsx'));
+    const doctorNav = navChunk(
+        read(path.join(ROOT, 'screens', 'Doctor.jsx')),
+        'screens/Doctor.jsx'
+    );
     assert.ok(
-        /refreshing\s*=\s*\{\s*refreshing\s*\}/.test(doctor) &&
-            /onRefresh\s*=\s*\{\s*onRefresh\s*\}/.test(doctor) &&
-            /linkVersion\s*=\s*\{\s*linkVersion\s*\}/.test(doctor),
+        /refreshing\s*=\s*\{\s*refreshing\s*\}/.test(doctorNav) &&
+            /onRefresh\s*=\s*\{\s*onRefresh\s*\}/.test(doctorNav) &&
+            /linkVersion\s*=\s*\{\s*linkVersion\s*\}/.test(doctorNav),
         'Doctor must forward refreshing/onRefresh/linkVersion into the drawer'
     );
 });
@@ -196,6 +211,11 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
 test('report and patient cards refetch on focus, not just mount', () => {
     // Cards stay mounted underneath the detail screens; without an
     // isFocused dep they serve stale docs after server-side changes.
+    // Dep order is irrelevant — only membership in the same array counts.
+    const depLists = (src) =>
+        [...src.matchAll(/\},\s*\[([^\]]*)\]\)/g)].map((m) =>
+            m[1].split(',').map((d) => d.trim())
+        );
     const reportCard = read(
         path.join(ROOT, 'components', 'ReportCard.jsx')
     );
@@ -204,7 +224,9 @@ test('report and patient cards refetch on focus, not just mount', () => {
         'ReportCard must subscribe to focus'
     );
     assert.ok(
-        /\[reportid,\s*isFocused\]/.test(reportCard),
+        depLists(reportCard).some(
+            (deps) => deps.includes('reportid') && deps.includes('isFocused')
+        ),
         'ReportCard fetch effect must depend on isFocused'
     );
     const patientCard = read(
@@ -215,7 +237,12 @@ test('report and patient cards refetch on focus, not just mount', () => {
         'PatientCard must subscribe to focus'
     );
     assert.ok(
-        /\[patientinfo,\s*initialInfo,\s*isFocused\]/.test(patientCard),
+        depLists(patientCard).some(
+            (deps) =>
+                deps.includes('patientinfo') &&
+                deps.includes('initialInfo') &&
+                deps.includes('isFocused')
+        ),
         'PatientCard fetch effect must depend on isFocused'
     );
 });
@@ -252,8 +279,8 @@ test('caretaker bulk fetch (the initialInfo freshness source) watches focus', ()
         bulk,
         'the cards bulk fetch effect must depend on list + isFocused'
     );
-    const splitGuardAt = bulk.indexOf('if (!ready || !isFocused) return;');
-    const emptyResetAt = bulk.indexOf('if (!list');
+    const splitGuardAt = bulk.search(/if\s*\(\s*!ready\s*\|\|\s*!isFocused\s*\)/);
+    const emptyResetAt = bulk.search(/if\s*\(\s*!list/);
     assert.ok(
         splitGuardAt !== -1 &&
             emptyResetAt !== -1 &&
