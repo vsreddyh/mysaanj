@@ -50,10 +50,12 @@ assert.ok(
 const rel = (f) => path.relative(ROOT, f);
 const read = (f) => fs.readFileSync(f, 'utf8');
 // Single-pass tokenizer. `code` has comments stripped but strings kept
-// (fetch needles like '/en/getreports' live in strings); `bare` also has
-// string contents blanked (newlines preserved, so line numbers hold).
-// Either way prose — comments AND hint strings — can neither fail nor
-// satisfy a structural check.
+// (fetch needles like '/en/getreports' live in strings); `bare` additionally
+// blanks string contents. Blanking is strictly length-preserving (spaces,
+// newlines kept), so `code` and `bare` share indices and line numbers:
+// chunk boundaries found in one apply to the other. Either way prose —
+// comments AND hint strings — can neither fail nor satisfy a structural
+// check.
 function scan(src) {
     let code = '';
     let bare = '';
@@ -66,24 +68,7 @@ function scan(src) {
         const ch = src[i];
         const st = stack[stack.length - 1];
         if (st.q) {
-            code += ch;
-            if (ch === '\n') {
-                bare += '\n';
-                i++;
-                continue;
-            }
-            if (ch === '\\') {
-                const nx = src[i + 1] ?? '';
-                code += nx;
-                if (nx === '\n') bare += '\n';
-                i += nx === '' ? 1 : 2;
-                continue;
-            }
-            if (ch === st.q) {
-                stack.pop();
-                i++;
-                continue;
-            }
+            // Template interpolation opener switches back to code mode.
             if (st.q === '`' && ch === '$' && src[i + 1] === '{') {
                 code += '${';
                 bare += '${';
@@ -91,11 +76,28 @@ function scan(src) {
                 i += 2;
                 continue;
             }
+            code += ch;
+            if (ch === '\n') {
+                bare += '\n';
+                i++;
+                continue;
+            }
+            if (ch === '\\' && i + 1 < n) {
+                const nx = src[i + 1];
+                code += nx;
+                bare += nx === '\n' ? ' \n' : '  ';
+                i += 2;
+                continue;
+            }
+            // One source char in, one bare char out (blanked string content).
+            bare += ' ';
+            if (ch === st.q) stack.pop();
             i++;
             continue;
         }
         if (ch === '"' || ch === "'" || ch === '`') {
             code += ch;
+            bare += ' ';
             stack.push({ q: ch, tmpl: false, braces: 0 });
             i++;
             continue;
@@ -152,6 +154,22 @@ function lastDeps(chunk) {
 // numbers and indentation hold.
 function codeLines(s) {
     return scan(s).bare.split('\n');
+}
+
+// useEffect chunks as aligned {code, bare} pairs: split points are found
+// in `bare` (a hint string can never open a phantom chunk) and sliced at
+// the same offsets in `code` (identical lengths by construction), so
+// string-literal needles like '/en/getpatients' still match their effect.
+function effectChunks(src) {
+    const { code, bare } = scan(src);
+    const starts = [];
+    const re = /useEffect\s*\(/g;
+    let m;
+    while ((m = re.exec(bare))) starts.push(m.index);
+    return starts.map((s, k) => {
+        const e = k + 1 < starts.length ? starts[k + 1] : undefined;
+        return { code: code.slice(s, e), bare: bare.slice(s, e) };
+    });
 }
 
 // True only for a top-level early return on !isFocused in the head slice:
@@ -481,14 +499,10 @@ test('report and patient cards refetch on focus, not just mount', () => {
     // matching dep pair elsewhere must not satisfy this. Dep order is
     // irrelevant — only membership in the fetch effect's own array counts.
     const fetchDeps = (src, needle) => {
-        // Strip before splitting: a commented-out useEffect mentioning the
-        // needle must not become a phantom chunk. Strings stay: the
-        // needle itself lives in a string literal.
-        const chunk = scan(src).code
-            .split(/(?=useEffect\s*\()/g)
-            .slice(1)
-            .find((c) => c.includes(needle));
-        const found = chunk && lastDeps(chunk);
+        // Chunk boundaries come from bare code (a hint string can never
+        // open a phantom chunk); the needle itself is matched on code.
+        const chunk = effectChunks(src).find((c) => c.code.includes(needle));
+        const found = chunk && lastDeps(chunk.code);
         return found ? found.deps : [];
     };
     const reportCard = codeOf(
@@ -524,12 +538,11 @@ test('report and patient cards refetch on focus, not just mount', () => {
     // top-level early return — a commented-out or nested check would fire
     // before checking. The host must pass the flag, derived from whether
     // the bulk has published for the current list.
-    const patientFx = scan(patientCard).code
-        .split(/(?=useEffect\s*\()/g)
-        .slice(1)
-        .find((c) => c.includes('getpatientcard?id='));
+    const patientFx = effectChunks(patientCard).find((c) =>
+        c.code.includes('getpatientcard?id=')
+    );
     assert.ok(patientFx, 'PatientCard fetch effect must exist');
-    const patientBare = scan(patientFx).bare;
+    const patientBare = patientFx.bare;
     assert.ok(
         topGuarded(patientBare, 'bulkPending'),
         'PatientCard must suppress its individual fetch while bulk is pending'
@@ -606,14 +619,13 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
     // stale rerun after a failed list fetch). Same ids must still refetch
     // (card data changes under stable patient ids), so no id-compare
     // bail-out.
-    const src = scan(read(path.join(ROOT, 'screens', 'Caretaker.jsx'))).code;
-    const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
-    const byBody = (needle) => chunks.find((chunk) => chunk.includes(needle));
+    const chunks = effectChunks(read(path.join(ROOT, 'screens', 'Caretaker.jsx')));
+    const byBody = (needle) => chunks.find((chunk) => chunk.code.includes(needle));
     const listFx = byBody('/en/getpatients');
     const bulkFx = byBody('getpatientcard');
     assert.ok(listFx && bulkFx, 'both list and bulk effects must exist');
-    const listDeps = lastDeps(listFx);
-    const bulkDeps = lastDeps(bulkFx);
+    const listDeps = lastDeps(listFx.code);
+    const bulkDeps = lastDeps(bulkFx.code);
     assert.ok(
         listDeps &&
             listDeps.deps.includes('ready') &&
@@ -630,7 +642,7 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
         'the bulk effect must watch the list result alone'
     );
     assert.ok(
-        /if\s*\(\s*!list/.test(scan(bulkFx).bare),
+        /if\s*\(\s*!list/.test(bulkFx.bare),
         'the bulk effect must still handle the empty list'
     );
     // The re-check must be top-level (a nested check inside fetchCards
@@ -638,7 +650,7 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
     // empty-list handling. The post-await publish must read live focus
     // from the ref — blur never re-runs this effect, so no cleanup flag
     // can catch blur-during-bulk.
-    const bulkBare = scan(bulkFx).bare;
+    const bulkBare = bulkFx.bare;
     const emptyAt = bulkBare.search(/if\s*\(\s*!list/);
     assert.ok(
         emptyAt !== -1 && topGuarded(bulkBare.slice(0, emptyAt)),
@@ -648,8 +660,15 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
         /isFocusedRef\.current/.test(bulkBare),
         'the bulk publish must read live focus from the ref'
     );
+    // ...and read it AFTER the fetch resolves: a pre-await check cannot see
+    // a blur that happens while the requests are in flight.
     assert.ok(
-        /isFocusedRef\.current\s*=\s*isFocused/.test(scan(src).bare),
+        bulkBare.search(/\bawait\b/) !== -1 &&
+            bulkBare.search(/\bawait\b/) < bulkBare.search(/isFocusedRef\.current/),
+        'the live focus read must follow the awaited fetch'
+    );
+    assert.ok(
+        /isFocusedRef\.current\s*=\s*isFocused/.test(scan(read(path.join(ROOT, 'screens', 'Caretaker.jsx'))).bare),
         'the focus ref must stay wired to useIsFocused'
     );
     // Merge, don't replace: a partial bulk failure must keep the previous
@@ -706,12 +725,10 @@ test('focus-driven fetches keep their isFocused dep (dep+guard cannot go togethe
     ];
     const missing = [];
     for (const [file, needle, required] of pinned) {
-        const src = scan(read(path.join(ROOT, file))).code;
-        const chunk = src
-            .split(/(?=useEffect\s*\()/g)
-            .slice(1)
-            .find((c) => c.includes(needle));
-        const found = chunk && lastDeps(chunk);
+        const chunk = effectChunks(read(path.join(ROOT, file))).find((c) =>
+            c.code.includes(needle)
+        );
+        const found = chunk && lastDeps(chunk.code);
         const deps = found ? found.deps : [];
         for (const dep of required) {
             if (!deps.includes(dep)) missing.push(`${file} missing ${dep}`);
@@ -741,13 +758,17 @@ test('isFocused-watching async effects discard late resolves after blur', () => 
             const found = lastDeps(chunk);
             if (!found || !/\bisFocused\b/.test(found.deps.join(','))) continue;
             const code = scan(chunk).bare;
-            if (!/\bawait\b/.test(code) && !/\.then\s*\(/.test(code)) continue;
-            // Declared AND cleaned up: a bare `cancelled = true` in the
-            // body never runs on blur (body code does not run unfocused),
-            // so only a cleanup assignment actually discards the resolve.
+            const asyncAt = code.search(/\bawait\b|\.then\s*\(/);
+            if (asyncAt === -1) continue;
+            // Declared, cleaned up, AND consulted after the async work: a
+            // bare `cancelled = true` in the body never runs on blur (body
+            // code does not run unfocused), and a flag nobody reads never
+            // discards the resolve.
             const wired =
                 /\blet\s+cancelled\b/.test(code) &&
-                /return\s*\(\s*\)\s*=>\s*(?:\{[^}]*cancelled\s*=\s*true[^}]*\}|cancelled\s*=\s*true)/.test(code);
+                /return\s*\(\s*\)\s*=>\s*(?:\{[^}]*cancelled\s*=\s*true[^}]*\}|cancelled\s*=\s*true)/.test(code) &&
+                (/if\s*\(\s*cancelled\s*\)\s*return/.test(code.slice(asyncAt)) ||
+                    /if\s*\(\s*!cancelled\s*\)/.test(code.slice(asyncAt)));
             if (!wired) {
                 bad.push(`${rel(f)} (async without wired cancelled)`);
             }
