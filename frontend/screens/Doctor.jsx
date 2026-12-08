@@ -57,27 +57,42 @@ export default function Doctor({ navigation, route }) {
     });
 
     useEffect(() => {
-        if (!ready) return;
+        if (!ready || !isFocused) return;
+        let cancelled = false;
         async function getcurr() {
             try {
                 const response1 = await api.get('/en/getreports');
+                // Blurred mid-fetch: publish nothing backgrounded; BACK
+                // refires this effect and fetches fresh instead.
+                if (cancelled) return;
                 setlist(response1.data);
                 setLoadError(null);
             } catch (error) {
+                if (cancelled) return;
                 console.log(error);
                 setLoadError('Failed to load reports.');
             }
         }
         getcurr();
+        return () => {
+            cancelled = true;
+        };
     }, [ready, isFocused, refreshing, addkey]);
 
-    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
-    // the drawer content on every parent render (dim-scrim-only opens).
+    // Referentially stable navigation-view callback, recreated only when its
+    // inputs change — not a fresh closure on every parent render.
+    // refreshing/onRefresh/linkVersion stay in deps deliberately: the drawer
+    // menu refetches on parent pull-to-refresh, deleting/adding a key
+    // refreshes the parent, and linking a home refreshes the doctor drawer
+    // via linkVersion. A new callback identity re-renders the same
+    // <Dsidebar> element with fresh props (seated in a fixed wrapper,
+    // reconciled by type), not remount it — dropdown state and cached menu
+    // survive. Dropping them would stale-closure the drawer instead.
     const renderNavView = useCallback(
         () => (
-            <Dsidebar drawer={drawer} navigation={navigation} isFocused={isFocused} refreshing={refreshing} onRefresh={onRefresh} linkVersion={linkVersion} />
+            <Dsidebar drawer={drawer} navigation={navigation} refreshing={refreshing} onRefresh={onRefresh} linkVersion={linkVersion} />
         ),
-        [navigation, isFocused, refreshing, onRefresh, linkVersion]
+        [navigation, refreshing, onRefresh, linkVersion]
     );
 
     if (!ready) return null;
@@ -105,7 +120,15 @@ export default function Doctor({ navigation, route }) {
                     scrollEnabled
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor='#0F766E' />}
                 >
-                    {loadError ? (
+                    {loadError && list !== null && (
+                        <XStack width='92%' marginTop={16} borderRadius={14} backgroundColor='$amberSoft' borderColor='#FDE68A' borderWidth={1} paddingHorizontal={16} paddingVertical={12} alignItems='center' gap={8}>
+                            <Ionicons name='time-outline' size={16} color='#B45309' />
+                            <Text flex={1} fontSize={12.5} fontWeight='700' color='#92400E'>
+                                Could not refresh. Showing last known reports.
+                            </Text>
+                        </XStack>
+                    )}
+                    {loadError && list === null ? (
                         <YStack width='92%' marginTop={16} borderRadius={20} backgroundColor='white' borderColor='#FECACA' borderWidth={1} padding={24} alignItems='center'>
                             <YStack width={56} height={56} alignItems='center' justifyContent='center' borderRadius={28} backgroundColor='$dangerSoft'>
                                 <Ionicons name='cloud-offline-outline' size={26} color='#DC2626' />

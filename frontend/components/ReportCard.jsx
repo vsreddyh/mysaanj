@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { YStack, XStack, Text, Button } from 'tamagui';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { SeverityBadge } from './ui';
@@ -21,9 +22,16 @@ function formatDate(dat) {
 export default function ReportCard({ navigation, reportid }) {
     const [data, setdata] = useState(null);
     const [loadError, setLoadError] = useState(false);
+    // Refetch on focus, not just mount: report docs can change
+    // server-side (verified by doctor, file replaced) while this card
+    // stays mounted underneath the detail screens. Skipped while
+    // unfocused so BACK-navigation doesn't fire background refetches.
+    const isFocused = useIsFocused();
 
     useEffect(() => {
+        if (!isFocused) return;
         let cancelled = false;
+        setLoadError(false);
         async function f1(id) {
             try {
                 const response = await api.get(`/en/getreport?id=${id}`);
@@ -37,9 +45,9 @@ export default function ReportCard({ navigation, reportid }) {
         return () => {
             cancelled = true;
         };
-    }, [reportid]);
+    }, [reportid, isFocused]);
 
-    if (loadError) {
+    if (loadError && !data) {
         return (
             <XStack
                 width='100%'
@@ -82,6 +90,26 @@ export default function ReportCard({ navigation, reportid }) {
     const reviewed = Boolean(data.doctor);
 
     return (
+        <>
+            {loadError && (
+                <XStack
+                    width='100%'
+                    backgroundColor='$amberSoft'
+                    borderColor='#FDE68A'
+                    borderWidth={1}
+                    borderRadius={14}
+                    paddingHorizontal={16}
+                    paddingVertical={10}
+                    marginTop={10}
+                    alignItems='center'
+                    gap={8}
+                >
+                    <Ionicons name='time-outline' size={15} color='#B45309' />
+                    <Text fontSize={12.5} fontWeight='700' color='#92400E'>
+                        Could not refresh. Showing last known report.
+                    </Text>
+                </XStack>
+            )}
         <Button
             width='100%'
             backgroundColor='white'
@@ -125,5 +153,6 @@ export default function ReportCard({ navigation, reportid }) {
             </XStack>
             </YStack>
         </Button>
+        </>
     );
 }

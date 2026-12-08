@@ -70,6 +70,14 @@ export default function CreatePatient({ navigation }) {
         }
     }, [save, ok]);
 
+    // Referentially stable navigation-view callback, recreated only when its
+    // inputs change — not a fresh closure on every keystroke in PatientForm
+    // (info/setinfo live in this screen).
+    const renderNavView = useCallback(
+        () => <CSidebar drawer={drawer} navigation={navigation} />,
+        [navigation]
+    );
+
     if (!ready) return null;
 
     return (
@@ -79,7 +87,7 @@ export default function CreatePatient({ navigation }) {
             drawerPosition='left'
             onDrawerOpen={() => setDrawerOpen(true)}
             onDrawerClose={() => setDrawerOpen(false)}
-            renderNavigationView={() => <CSidebar drawer={drawer} navigation={navigation} />}
+            renderNavigationView={renderNavView}
         >
             <YStack flex={1} backgroundColor='$canvas'>
                 <Searchbar2 drawer={drawer} navigation={navigation} setsave={setsave} />

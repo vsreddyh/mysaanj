@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { YStack, XStack, Text, Button } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { showMessage } from './feedback';
 import { api } from '../api/client';
@@ -31,33 +32,50 @@ function MenuItem({ icon, label, onPress, danger }) {
     );
 }
 
-export default function Dsidebar({ drawer, navigation, isFocused, refreshing, onRefresh, linkVersion }) {
+export default function Dsidebar({ drawer, navigation, refreshing, onRefresh, linkVersion }) {
     const [dropdown, setDropdown] = useState(false);
     const [doctor, setdoctor] = useState(null);
     const [ddetails, setddetails] = useState(null);
     const [refresh, setrefresh] = useState(false);
     const insets = useSafeAreaInsets();
     const [fetchError, setFetchError] = useState(null);
+    // Subscribed here (not via props) so the host screen's render callback
+    // stays referentially stable: no focus prop to thread through means no
+    // re-creation on focus toggles, and a screen that omits the prop cannot
+    // silently break the menu fetch.
+    const isFocused = useIsFocused();
 
     useEffect(() => {
+        // Skip while unfocused like every other isFocused-watching fetch:
+        // a blur must not refetch menu data for a backgrounded drawer.
+        if (!isFocused) return;
+        let cancelled = false;
         async function x() {
             try {
                 const response1 = await api.get('/en/checksession');
+                // Blurred mid-fetch: publish and navigate nothing
+                // backgrounded; refocus refires this effect instead.
+                if (cancelled) return;
                 if (!response1.data?.oldageid) {
                     navigation.replace('Home');
                     return;
                 }
                 setddetails(response1.data);
                 const response = await api.get(`/en/getdoctorinfo?id=${response1.data.oldageid}`);
+                if (cancelled) return;
                 setdoctor(response.data);
                 setFetchError(null);
             } catch (error) {
+                if (cancelled) return;
                 console.error(error);
                 setFetchError('Could not load the menu. Try again.');
                 if (doctor) showMessage('Could not refresh the menu.');
             }
         }
         x();
+        return () => {
+            cancelled = true;
+        };
     }, [isFocused, refreshing, refresh, linkVersion]);
 
     async function deletekey(id) {

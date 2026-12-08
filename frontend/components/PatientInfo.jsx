@@ -24,7 +24,7 @@ export default function PatientInfo({ navigation, info, ready }) {
     }, []);
 
     useEffect(() => {
-        if (!ready || !info) return;
+        if (!ready || !isFocused || !info) return;
         let cancelled = false;
         async function load() {
             try {

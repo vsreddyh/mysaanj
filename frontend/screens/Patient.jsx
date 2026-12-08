@@ -28,8 +28,8 @@ export default function Patient({ navigation, route }) {
     );
 
     const { info } = route.params ?? {};
-    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
-    // the drawer content on every parent render (dim-scrim-only opens).
+    // Referentially stable navigation-view callback, recreated only when its
+    // inputs change — not a fresh closure on every parent render.
     const renderNavView = useCallback(
         () => <CSidebar drawer={drawer} navigation={navigation} />,
         [navigation]

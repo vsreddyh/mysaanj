@@ -17,9 +17,13 @@ export function useRequireSession(navigation, requiredRole) {
         if (!isFocused) {
             return;
         }
+        let cancelled = false;
         async function check() {
             try {
                 const response = await api.get('/en/checksession');
+                // Blurred mid-check: navigate/set nothing backgrounded;
+                // refocus refires this effect and checks again.
+                if (cancelled) return;
                 const session = response.data;
                 if (!session || !session.type) {
                     navigation.replace('Home');
@@ -31,6 +35,7 @@ export function useRequireSession(navigation, requiredRole) {
                 }
                 setReady(true);
             } catch (error) {
+                if (cancelled) return;
                 console.error(error);
                 if (error?.response?.status === 401) {
                     navigation.replace('Home');
@@ -42,6 +47,9 @@ export function useRequireSession(navigation, requiredRole) {
             }
         }
         check();
+        return () => {
+            cancelled = true;
+        };
     }, [isFocused]);
     return ready;
 }

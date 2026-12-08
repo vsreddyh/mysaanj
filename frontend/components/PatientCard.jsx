@@ -1,10 +1,11 @@
 import { YStack, XStack, Text, Button } from 'tamagui';
 import React, { useEffect, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { Avatar } from './ui';
 
-export default function PatientCard({ patientinfo, navigation, initialInfo }) {
+export default function PatientCard({ patientinfo, navigation, initialInfo, bulkPending = false }) {
     const [totinfo, settotinfo] = useState(initialInfo || null);
     const [age, setage] = useState(() => {
         if (initialInfo?.DOB) {
@@ -16,8 +17,18 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         return null;
     });
     const [loadError, setLoadError] = useState(false);
+    // Same freshness rule as ReportCard: re-resolve on focus so edits
+    // made elsewhere (new reports, verified notes) show on return.
+    // Skipped while unfocused so BACK-navigation doesn't fire
+    // background refetches. NOTE: with initialInfo (the Caretaker path)
+    // this re-applies the parent's data; real freshness there comes from
+    // the parent bulk fetch in Caretaker.jsx, which is chained off the
+    // focus-watched list result (not off focus directly).
+    const isFocused = useIsFocused();
 
     useEffect(() => {
+        if (!isFocused) return;
+        setLoadError(false);
         if (initialInfo) {
             settotinfo(initialInfo);
             const f = new Date(initialInfo.DOB);
@@ -26,6 +37,13 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
             }
             return;
         }
+        // No parent data and the bulk hasn't covered the current list yet
+        // (in flight or not yet run): wait for it instead of firing an
+        // individual fetch for the same ids. The card renders null until
+        // totinfo lands regardless, so this only removes duplicate
+        // requests. Once the bulk has published for this list, a
+        // still-missing card falls through to its individual fetch below.
+        if (bulkPending) return;
         let cancelled = false;
         async function x() {
             try {
@@ -43,9 +61,9 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         return () => {
             cancelled = true;
         };
-    }, [patientinfo, initialInfo]);
+    }, [patientinfo, initialInfo, isFocused, bulkPending]);
 
-    if (loadError) {
+    if (loadError && !totinfo) {
         return (
             <XStack
                 backgroundColor='white'
@@ -72,6 +90,26 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
     const unverified = (totinfo.unverifiedreports || []).length;
 
     return (
+        <>
+            {loadError && (
+                <XStack
+                    backgroundColor='$amberSoft'
+                    borderColor='#FDE68A'
+                    borderWidth={1}
+                    borderRadius={14}
+                    marginTop={12}
+                    width='92%'
+                    paddingHorizontal={16}
+                    paddingVertical={10}
+                    alignItems='center'
+                    gap={8}
+                >
+                    <Ionicons name='time-outline' size={15} color='#B45309' />
+                    <Text fontSize={12.5} fontWeight='700' color='#92400E'>
+                        Could not refresh. Showing last known info.
+                    </Text>
+                </XStack>
+            )}
         <Button
             backgroundColor='white'
             borderColor='$line'
@@ -129,5 +167,6 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
             </XStack>
             </YStack>
         </Button>
+        </>
     );
 }
