@@ -11,7 +11,7 @@ export default function Searchbar2({ drawer, navigation, setsave }) {
                     circular
                     size='$4'
                     backgroundColor='rgba(255,255,255,0.12)'
-                    press={{ opacity: 0.7 }}
+                    pressStyle={{ opacity: 0.7 }}
                     onPress={() => drawer.current?.openDrawer()}
                     icon={<Ionicons name='menu' size={20} color='#fff' />}
                 />
@@ -27,7 +27,7 @@ export default function Searchbar2({ drawer, navigation, setsave }) {
                     paddingHorizontal={16}
                     paddingVertical={10}
                     marginRight={8}
-                    press={{ opacity: 0.7 }}
+                    pressStyle={{ opacity: 0.7 }}
                     onPress={() => navigation.goBack()}
                 >
                     <Text color='white' fontSize={13} fontWeight='700'>Discard</Text>
@@ -37,7 +37,7 @@ export default function Searchbar2({ drawer, navigation, setsave }) {
                     backgroundColor='$brand'
                     paddingHorizontal={16}
                     paddingVertical={10}
-                    press={{ opacity: 0.85 }}
+                    pressStyle={{ opacity: 0.85 }}
                     onPress={() => setsave(true)}
                     icon={<Ionicons name='checkmark' size={16} color='#fff' />}
                 >

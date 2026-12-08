@@ -99,7 +99,7 @@ export default function Home({ navigation }) {
                                 circular
                                 size='$4'
                                 backgroundColor='rgba(255,255,255,0.1)'
-                                press={{ opacity: 0.7 }}
+                                pressStyle={{ opacity: 0.7 }}
                                 onPress={() => navigation.navigate('About')}
                                 accessibilityLabel='About'
                                 icon={<Ionicons name='information-circle-outline' size={20} color='#fff' />}
@@ -108,7 +108,7 @@ export default function Home({ navigation }) {
                                 circular
                                 size='$4'
                                 backgroundColor='rgba(255,255,255,0.1)'
-                                press={{ opacity: 0.7 }}
+                                pressStyle={{ opacity: 0.7 }}
                                 onPress={() => navigation.navigate('Feedback')}
                                 accessibilityLabel='Feedback'
                                 icon={<Ionicons name='chatbubble-ellipses-outline' size={19} color='#fff' />}
@@ -176,8 +176,8 @@ export default function Home({ navigation }) {
                             borderRadius={20}
                             padding={16}
                             marginBottom={12}
-                            press={{ opacity: 0.92, scale: 0.99 }}
-                            transition='fast'
+                            pressStyle={{ opacity: 0.92, scale: 0.99 }}
+                            animation='fast'
                         >
                             <XStack alignItems='center' flex={1}>
                                 <YStack

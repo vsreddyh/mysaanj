@@ -28,8 +28,8 @@ export default function ReportCardD({ navigation, report }) {
             marginTop={12}
             width='92%'
             padding={16}
-            press={{ opacity: 0.94, scale: 0.99 }}
-            transition='fast'
+            pressStyle={{ opacity: 0.94, scale: 0.99 }}
+            animation='fast'
             onPress={() => navigation.navigate('DReport', { data: report })}
         >
             <YStack flex={1} width='100%'>

@@ -11,7 +11,7 @@ export default function Searchbar3({ drawer, navigation, info }) {
                     circular
                     size='$4'
                     backgroundColor='rgba(255,255,255,0.12)'
-                    press={{ opacity: 0.7 }}
+                    pressStyle={{ opacity: 0.7 }}
                     onPress={() => drawer.current?.openDrawer()}
                     icon={<Ionicons name='menu' size={20} color='#fff' />}
                 />
@@ -26,7 +26,7 @@ export default function Searchbar3({ drawer, navigation, info }) {
                     backgroundColor='$brand'
                     paddingHorizontal={16}
                     paddingVertical={10}
-                    press={{ opacity: 0.85 }}
+                    pressStyle={{ opacity: 0.85 }}
                     onPress={() => navigation.navigate('NewReport', { info })}
                     icon={<Ionicons name='document-attach' size={16} color='#fff' />}
                 >

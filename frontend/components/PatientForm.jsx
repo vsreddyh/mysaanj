@@ -77,7 +77,7 @@ export default function PatientForm({ setinfo, save, setsave, info, setok }) {
                             backgroundColor='#F8FAFC'
                             paddingHorizontal={14}
                             paddingVertical={13}
-                            press={{ opacity: 0.8 }}
+                            pressStyle={{ opacity: 0.8 }}
                             onPress={() => setOpen(true)}
                         >
                             <Text fontSize={14.5} color='$ink' fontWeight='600'>

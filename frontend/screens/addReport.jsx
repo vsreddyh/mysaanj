@@ -124,7 +124,7 @@ export default function NewReport({ navigation, route }) {
                         circular
                         size='$4'
                         backgroundColor='rgba(255,255,255,0.12)'
-                        press={{ opacity: 0.7 }}
+                        pressStyle={{ opacity: 0.7 }}
                         onPress={() => navigation.navigate('Patient', { info })}
                         icon={<Ionicons name='arrow-back' size={20} color='#fff' />}
                     />
@@ -164,7 +164,7 @@ export default function NewReport({ navigation, route }) {
                         backgroundColor={base64 ? '#F0FDF4' : 'white'}
                         borderColor={base64 ? '#16A34A' : '$line'}
                         borderWidth={1.5}
-                        press={{ opacity: 0.92 }}
+                        pressStyle={{ opacity: 0.92 }}
                         onPress={pickDocument}
                     >
                         <YStack alignItems='center' flex={1} width='100%'>
@@ -211,8 +211,8 @@ export default function NewReport({ navigation, route }) {
                         borderRadius={14}
                         paddingVertical={14}
                         marginTop={16}
-                        press={{ opacity: 0.85 }}
-                        transition='fast'
+                        pressStyle={{ opacity: 0.85 }}
+                        animation='fast'
                         icon={loading || !base64 ? undefined : <Ionicons name='cloud-upload' size={19} color='#fff' />}
                     >
                         {loading ? 'Uploading & analysing…' : <Text fontSize={15.5} fontWeight='800' color={base64 ? 'white' : '#64748B'}>Submit report</Text>}

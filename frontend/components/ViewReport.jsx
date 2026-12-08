@@ -109,7 +109,7 @@ export default function ViewReport({ navigation, route }) {
                         circular
                         size='$4'
                         backgroundColor='rgba(255,255,255,0.12)'
-                        press={{ opacity: 0.7 }}
+                        pressStyle={{ opacity: 0.7 }}
                         hitSlop={12}
                         onPress={() => navigation.navigate('Patient', { info: patient })}
                         accessibilityRole='button'
@@ -153,8 +153,8 @@ export default function ViewReport({ navigation, route }) {
                         borderRadius={20}
                         backgroundColor='$brand'
                         padding={16}
-                        press={{ opacity: 0.9, scale: 0.99 }}
-                        transition='fast'
+                        pressStyle={{ opacity: 0.9, scale: 0.99 }}
+                        animation='fast'
                         onPress={() => navigation.navigate('Pdf', { fileId: data.file })}
                     >
                         <XStack alignItems='center' flex={1}>

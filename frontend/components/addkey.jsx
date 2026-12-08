@@ -42,17 +42,12 @@ export default function Addkey({ setaddkey, onLinked }) {
     }
 
     return (
-        <Sheet open={open} onOpenChange={close} snapPoints={[46]} dismissOnSnapToBottom modal transition='medium'>
-            <Sheet.Overlay />
+        <Sheet open={open} onOpenChange={close} snapPoints={[46]} dismissOnSnapToBottom modal animation='medium'>
+            <Sheet.Overlay backgroundColor='rgba(0,0,0,0.45)' animation='fast' />
             <Sheet.Handle />
-            <Sheet.ScrollView
-                paddingHorizontal={24}
-                paddingTop={12}
-                paddingBottom={28}
-                borderTopLeftRadius={28}
-                borderTopRightRadius={28}
-                backgroundColor='white'
-            >
+            <Sheet.Container paddingHorizontal={24} paddingTop={12} paddingBottom={28}>
+                <Sheet.Background backgroundColor='white' borderTopLeftRadius={28} borderTopRightRadius={28} />
+                <Sheet.ScrollView keyboardShouldPersistTaps='handled'>
                 <YStack width={48} height={5} borderRadius={3} backgroundColor='$line' alignSelf='center' marginBottom={16} />
                 <YStack width={56} height={56} alignItems='center' justifyContent='center' borderRadius={16} backgroundColor='$tealSoft'>
                     <Ionicons name='key' size={26} color='#0F766E' />
@@ -100,7 +95,7 @@ export default function Addkey({ setaddkey, onLinked }) {
                         borderWidth={1}
                         backgroundColor='white'
                         paddingVertical={14}
-                        press={{ opacity: 0.8 }}
+                        pressStyle={{ opacity: 0.8 }}
                         onPress={() => close(false)}
                     >
                         <Text fontSize={14.5} fontWeight='800' color='#475569'>Cancel</Text>
@@ -110,7 +105,7 @@ export default function Addkey({ setaddkey, onLinked }) {
                         borderRadius={14}
                         backgroundColor='$tealBrand'
                         paddingVertical={14}
-                        press={{ opacity: 0.85 }}
+                        pressStyle={{ opacity: 0.85 }}
                         onPress={addkey}
                         disabled={busy}
                         icon={busy ? undefined : <Ionicons name='link' size={17} color='#fff' />}
@@ -118,7 +113,8 @@ export default function Addkey({ setaddkey, onLinked }) {
                         {busy ? <ActivityIndicator color='#fff' /> : <Text fontSize={14.5} fontWeight='800' color='white'>Link home</Text>}
                     </Button>
                 </XStack>
-            </Sheet.ScrollView>
+                </Sheet.ScrollView>
+            </Sheet.Container>
         </Sheet>
     );
 }

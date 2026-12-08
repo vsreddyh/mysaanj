@@ -205,8 +205,8 @@ export default function Caretaker({ navigation, route }) {
                     bottom={insets.bottom + 24}
                     right={20}
                     backgroundColor='$brand'
-                    press={{ opacity: 0.85, scale: 0.96 }}
-                    transition='fast'
+                    pressStyle={{ opacity: 0.85, scale: 0.96 }}
+                    animation='fast'
                     onPress={() => navigation.navigate('CreatePatient')}
                     accessibilityLabel='Add resident'
                     icon={<Ionicons name='add' size={30} color='#fff' />}

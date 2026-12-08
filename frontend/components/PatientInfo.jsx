@@ -94,7 +94,7 @@ export default function PatientInfo({ navigation, info, ready }) {
                         circular
                         size='$3'
                         backgroundColor='#EFF6FF'
-                        press={{ opacity: 0.7 }}
+                        pressStyle={{ opacity: 0.7 }}
                         onPress={() => startEditing(field)}
                         accessibilityLabel={`Edit ${label}`}
                         icon={<Ionicons name='pencil' size={15} color='#1D4ED8' />}
@@ -193,8 +193,8 @@ export default function PatientInfo({ navigation, info, ready }) {
                         borderRadius={14}
                         backgroundColor='$ink'
                         paddingVertical={14}
-                        press={{ opacity: 0.88 }}
-                        transition='fast'
+                        pressStyle={{ opacity: 0.88 }}
+                        animation='fast'
                         onPress={() => navigation.navigate('NewReport', { info: data })}
                         icon={<Ionicons name='document-attach' size={17} color='#fff' />}
                     >

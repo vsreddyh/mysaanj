@@ -57,8 +57,8 @@ export function PrimaryButton({ label, onPress, disabled, icon, color = '$brand'
             fontSize={16}
             borderRadius={16}
             paddingVertical={14}
-            press={{ opacity: 0.85, scale: 0.98 }}
-            transition='fast'
+            pressStyle={{ opacity: 0.85, scale: 0.98 }}
+            animation='fast'
             icon={icon ? <Ionicons name={icon} size={18} color='#fff' /> : undefined}
             {...rest}
         >
@@ -79,7 +79,7 @@ export function GhostButton({ label, onPress, ...rest }) {
             fontSize={15}
             borderRadius={16}
             paddingVertical={12}
-            press={{ opacity: 0.7 }}
+            pressStyle={{ opacity: 0.7 }}
             {...rest}
         >
             {label}

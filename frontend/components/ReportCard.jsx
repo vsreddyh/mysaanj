@@ -90,7 +90,7 @@ export default function ReportCard({ navigation, reportid }) {
             borderRadius={14}
             padding={16}
             marginTop={10}
-            press={{ opacity: 0.94 }}
+            pressStyle={{ opacity: 0.94 }}
             onPress={() => navigation.navigate('Report', { data })}
         >
             <YStack flex={1} width='100%'>

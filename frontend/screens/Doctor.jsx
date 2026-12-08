@@ -144,7 +144,7 @@ export default function Doctor({ navigation, route }) {
                                 borderRadius={14}
                                 backgroundColor='$tealBrand'
                                 paddingVertical={14}
-                                press={{ opacity: 0.85 }}
+                                pressStyle={{ opacity: 0.85 }}
                                 onPress={() => setaddkey(true)}
                                 icon={<Ionicons name='key-outline' size={17} color='#fff' />}
                             >
@@ -161,8 +161,8 @@ export default function Doctor({ navigation, route }) {
                     bottom={insets.bottom + 24}
                     right={20}
                     backgroundColor='$tealBrand'
-                    press={{ opacity: 0.85, scale: 0.96 }}
-                    transition='fast'
+                    pressStyle={{ opacity: 0.85, scale: 0.96 }}
+                    animation='fast'
                     onPress={() => setaddkey(true)}
                     accessibilityLabel='Add old age home key'
                     icon={<Ionicons name='key-outline' size={24} color='#fff' />}

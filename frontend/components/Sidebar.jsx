@@ -14,7 +14,7 @@ function MenuItem({ icon, label, onPress, danger }) {
             borderRadius={14}
             marginBottom={4}
             backgroundColor={danger ? 'rgba(220,38,38,0.12)' : 'transparent'}
-            press={{ opacity: 0.75 }}
+            pressStyle={{ opacity: 0.75 }}
             accessibilityRole='button'
             accessibilityLabel={label}
         >
@@ -110,7 +110,7 @@ export default function CSidebar({ drawer, navigation, isFocused, refreshing, on
                     size='$4'
                     alignSelf='flex-start'
                     backgroundColor='rgba(255,255,255,0.1)'
-                    press={{ opacity: 0.7 }}
+                    pressStyle={{ opacity: 0.7 }}
                     onPress={() => drawer.current?.closeDrawer()}
                     icon={<Ionicons name='close' size={20} color='#fff' />}
                 />
@@ -138,7 +138,7 @@ export default function CSidebar({ drawer, navigation, isFocused, refreshing, on
 
             <YStack flex={1} paddingHorizontal={12} paddingBottom={insets.bottom + 16}>
                 <MenuItem icon='home-outline' label='Residents' onPress={() => { drawer.current?.closeDrawer(); navigation.navigate('Caretaker'); }} />
-                <Button onPress={() => setDropdown(!dropdown)} paddingHorizontal={16} paddingVertical={10} borderRadius={14} marginBottom={4} backgroundColor='transparent' press={{ opacity: 0.75 }}>
+                <Button onPress={() => setDropdown(!dropdown)} paddingHorizontal={16} paddingVertical={10} borderRadius={14} marginBottom={4} backgroundColor='transparent' pressStyle={{ opacity: 0.75 }}>
                     <XStack alignItems='center' flex={1}>
                         <YStack width={40} height={40} alignItems='center' justifyContent='center' borderRadius={12} marginRight={12} backgroundColor='rgba(255,255,255,0.12)'>
                             <Ionicons name='medkit-outline' size={19} color='#fff' />
@@ -175,7 +175,7 @@ export default function CSidebar({ drawer, navigation, isFocused, refreshing, on
                                         justifyContent='center'
                                         borderRadius={18}
                                         backgroundColor='rgba(220,38,38,0.2)'
-                                        press={{ opacity: 0.7 }}
+                                        pressStyle={{ opacity: 0.7 }}
                                     >
                                         <Ionicons name='trash-outline' size={15} color='#FCA5A5' />
                                     </Button>

@@ -53,7 +53,7 @@ export default function PDF({ navigation, route }) {
                     circular
                     size='$4'
                     backgroundColor='rgba(255,255,255,0.12)'
-                    press={{ opacity: 0.7 }}
+                    pressStyle={{ opacity: 0.7 }}
                     onPress={() => navigation.goBack()}
                     icon={<Ionicons name='arrow-back' size={20} color='#fff' />}
                 />

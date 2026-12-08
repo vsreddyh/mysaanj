@@ -1,4 +1,4 @@
-import { YStack, XStack, Text } from 'tamagui';
+import { YStack, XStack, Text, Button } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { showMessage } from './feedback';
@@ -16,32 +16,27 @@ export default function Searchbar4({ drawer, navigation, setaddkey, query, onQue
                 <YStack flex={1} marginLeft={10}>
                     <SearchPill value={query} onChange={onQueryChange} onSubmit={onSearchSubmit} placeholder='Search patient, home…' label='Search reports' />
                 </YStack>
-                <XStack
-                    width={44}
-                    height={44}
-                    alignItems='center'
-                    justifyContent='center'
-                    borderRadius={22}
+                <Button
+                    circular
+                    size='$4'
                     backgroundColor='rgba(255,255,255,0.15)'
-                    press={{ opacity: 0.7 }}
+                    pressStyle={{ opacity: 0.7 }}
                     onPress={showNotificationsUnavailable}
-                >
-                    <Ionicons name='notifications-outline' size={20} color='#fff' />
-                </XStack>
-                <XStack
-                    width={44}
-                    height={44}
-                    alignItems='center'
-                    justifyContent='center'
-                    borderRadius={22}
+                    accessibilityRole='button'
+                    accessibilityLabel='Notifications'
+                    icon={<Ionicons name='notifications-outline' size={20} color='#fff' />}
+                />
+                <Button
+                    circular
+                    size='$4'
                     backgroundColor='white'
                     marginLeft={8}
-                    press={{ opacity: 0.85 }}
+                    pressStyle={{ opacity: 0.85 }}
                     onPress={() => setaddkey(true)}
+                    accessibilityRole='button'
                     accessibilityLabel='Add old age home key'
-                >
-                    <Ionicons name='key-outline' size={20} color='#0F766E' />
-                </XStack>
+                    icon={<Ionicons name='key-outline' size={20} color='#0F766E' />}
+                />
             </XStack>
             <YStack marginTop={12}>
                 <Text color='white' fontSize={20} fontWeight='800'>Review queue</Text>

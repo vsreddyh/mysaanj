@@ -10,7 +10,7 @@ export function HeaderIconBtn({ onPress, icon, label, bg = 'rgba(255,255,255,0.1
             circular
             size='$4'
             backgroundColor={bg}
-            press={{ opacity: 0.7 }}
+            pressStyle={{ opacity: 0.7 }}
             onPress={onPress}
             accessibilityRole='button'
             accessibilityLabel={label}
@@ -79,7 +79,7 @@ export default function Searchbar1({ drawer, navigation, query, onQueryChange, o
                     circular
                     size='$4'
                     backgroundColor='rgba(255,255,255,0.12)'
-                    press={{ opacity: 0.7 }}
+                    pressStyle={{ opacity: 0.7 }}
                     onPress={showNotificationsUnavailable}
                     accessibilityLabel='Notifications'
                     icon={<Ionicons name='notifications-outline' size={20} color='#fff' />}
@@ -88,7 +88,7 @@ export default function Searchbar1({ drawer, navigation, query, onQueryChange, o
                     circular
                     size='$4'
                     backgroundColor='$brand'
-                    press={{ opacity: 0.8 }}
+                    pressStyle={{ opacity: 0.8 }}
                     marginLeft={8}
                     onPress={() => navigation.navigate('CreatePatient')}
                     accessibilityLabel='Add patient'

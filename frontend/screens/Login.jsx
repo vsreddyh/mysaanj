@@ -79,7 +79,7 @@ export default function Login({ navigation, route }) {
                         circular
                         size='$4'
                         backgroundColor='rgba(255,255,255,0.15)'
-                        press={{ opacity: 0.7 }}
+                        pressStyle={{ opacity: 0.7 }}
                         onPress={() => navigation.goBack()}
                         accessibilityLabel='Back'
                         icon={<Ionicons name='arrow-back' size={20} color='#fff' />}
@@ -205,8 +205,8 @@ export default function Login({ navigation, route }) {
                             borderRadius={14}
                             paddingVertical={14}
                             marginTop={8}
-                            press={{ opacity: 0.85 }}
-                            transition='fast'
+                            pressStyle={{ opacity: 0.85 }}
+                            animation='fast'
                             icon={busy ? undefined : <Ionicons name='arrow-forward' size={18} color='#fff' />}
                         >
                             {busy ? <ActivityIndicator color='#fff' /> : 'Log in'}
@@ -221,7 +221,7 @@ export default function Login({ navigation, route }) {
                         borderWidth={1}
                         backgroundColor='white'
                         paddingVertical={16}
-                        press={{ opacity: 0.8 }}
+                        pressStyle={{ opacity: 0.8 }}
                         onPress={() => navigation.navigate('Signup', { role })}
                     >
                         <XStack alignItems='center' justifyContent='center' flexWrap='wrap'>

@@ -120,7 +120,7 @@ export default function ReviewReport({ navigation, route }) {
                         circular
                         size='$4'
                         backgroundColor='rgba(255,255,255,0.15)'
-                        press={{ opacity: 0.7 }}
+                        pressStyle={{ opacity: 0.7 }}
                         hitSlop={12}
                         onPress={goBackToDoctorList}
                         accessibilityRole='button'
@@ -169,7 +169,7 @@ export default function ReviewReport({ navigation, route }) {
                         borderRadius={20}
                         backgroundColor='$ink'
                         padding={16}
-                        press={{ opacity: 0.92 }}
+                        pressStyle={{ opacity: 0.92 }}
                         onPress={() => navigation.navigate('Pdf', { fileId: reportdata.file })}
                     >
                         <XStack alignItems='center' flex={1}>
@@ -255,8 +255,8 @@ export default function ReviewReport({ navigation, route }) {
                             borderRadius={14}
                             paddingVertical={14}
                             marginTop={8}
-                            press={{ opacity: 0.85 }}
-                            transition='fast'
+                            pressStyle={{ opacity: 0.85 }}
+                            animation='fast'
                             icon={submitting ? undefined : <Ionicons name='checkmark-circle' size={19} color='#fff' />}
                         >
                             {submitting ? <ActivityIndicator color='#fff' /> : 'Verify & submit'}

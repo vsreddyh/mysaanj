@@ -80,8 +80,8 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
             marginTop={12}
             width='92%'
             padding={16}
-            press={{ opacity: 0.94, scale: 0.99 }}
-            transition='fast'
+            pressStyle={{ opacity: 0.94, scale: 0.99 }}
+            animation='fast'
             onPress={() => navigation.navigate('Patient', { info: totinfo })}
         >
             <YStack flex={1} width='100%'>
