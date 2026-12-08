@@ -186,7 +186,7 @@ test('no bare Button without an explicit chrome opt-out', () => {
                 const ch = src[j];
                 if (q) {
                     if (ch === q && src[j - 1] !== '\\') q = null;
-                } else if (ch === '"' || ch === "'") {
+                } else if (ch === '"' || ch === "'" || ch === '`') {
                     q = ch;
                 } else if (ch === '{') {
                     depth++;
@@ -270,7 +270,7 @@ test('drawer render callbacks are hooked above every session early-return', () =
     for (const screen of ['Caretaker.jsx', 'Doctor.jsx', 'Patient.jsx', 'CreatePatient.jsx']) {
         const matches = files.filter((f) => f.endsWith(`screens/${screen}`));
         assert.equal(matches.length, 1, `expected one ${screen}`);
-        const lines = read(matches[0]).split('\n');
+        const lines = codeOf(matches[0]).split('\n');
         const top = [];
         lines.forEach((ln, i) => {
             if (/^    \S/.test(ln)) top.push(i);
@@ -309,7 +309,7 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
     // an inline `renderNavigationView={() => ...}` recreates the function
     // on every parent render (every keystroke on CreatePatient).
     for (const sidebar of ['components/Sidebar.jsx', 'components/Dsidebar.jsx']) {
-        const src = read(path.join(ROOT, sidebar));
+        const src = codeOf(path.join(ROOT, sidebar));
         assert.ok(
             /const isFocused\s*=\s*useIsFocused\s*\(\s*\)\s*;?/.test(src),
             `${sidebar} must subscribe to focus internally`
@@ -321,7 +321,7 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
         'screens/Patient.jsx',
         'screens/CreatePatient.jsx',
     ]) {
-        const src = read(path.join(ROOT, screen));
+        const src = codeOf(path.join(ROOT, screen));
         assert.ok(
             !/isFocused\s*=\s*\{/.test(src),
             `${screen} must not prop-drill isFocused into the drawer`
@@ -357,7 +357,7 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
             const ch = src[i];
             if (q) {
                 if (ch === q && src[i - 1] !== '\\') q = null;
-            } else if (ch === '"' || ch === "'") {
+            } else if (ch === '"' || ch === "'" || ch === '`') {
                 q = ch;
             } else if (ch === '(') {
                 depth++;
@@ -370,7 +370,7 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
         return src.slice(start, i + 1);
     };
     const caretakerNav = navChunk(
-        read(path.join(ROOT, 'screens', 'Caretaker.jsx')),
+        codeOf(path.join(ROOT, 'screens', 'Caretaker.jsx')),
         'screens/Caretaker.jsx'
     );
     assert.ok(
@@ -379,7 +379,7 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
         'Caretaker must forward refreshing/onRefresh into the drawer'
     );
     const doctorNav = navChunk(
-        read(path.join(ROOT, 'screens', 'Doctor.jsx')),
+        codeOf(path.join(ROOT, 'screens', 'Doctor.jsx')),
         'screens/Doctor.jsx'
     );
     assert.ok(
@@ -406,7 +406,7 @@ test('report and patient cards refetch on focus, not just mount', () => {
         const found = chunk && lastDeps(chunk);
         return found ? found.deps : [];
     };
-    const reportCard = read(
+    const reportCard = codeOf(
         path.join(ROOT, 'components', 'ReportCard.jsx')
     );
     assert.ok(
@@ -418,7 +418,7 @@ test('report and patient cards refetch on focus, not just mount', () => {
         reportDeps.includes('reportid') && reportDeps.includes('isFocused'),
         'ReportCard fetch effect must depend on isFocused'
     );
-    const patientCard = read(
+    const patientCard = codeOf(
         path.join(ROOT, 'components', 'PatientCard.jsx')
     );
     assert.ok(
@@ -611,7 +611,13 @@ test('isFocused-watching async effects discard late resolves after blur', () => 
             if (!found || !/\bisFocused\b/.test(found.deps.join(','))) continue;
             const code = stripComments(chunk);
             if (!/\bawait\b/.test(code) && !/\.then\s*\(/.test(code)) continue;
-            if (!/\blet\s+cancelled\b/.test(code) || !/cancelled\s*=\s*true/.test(code)) {
+            // Declared AND cleaned up: a bare `cancelled = true` in the
+            // body never runs on blur (body code does not run unfocused),
+            // so only a cleanup assignment actually discards the resolve.
+            const wired =
+                /\blet\s+cancelled\b/.test(code) &&
+                /return\s*\(\s*\)\s*=>\s*(?:\{[^}]*cancelled\s*=\s*true[^}]*\}|cancelled\s*=\s*true)/.test(code);
+            if (!wired) {
                 bad.push(`${rel(f)} (async without wired cancelled)`);
             }
         }
