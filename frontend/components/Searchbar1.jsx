@@ -42,7 +42,6 @@ export function SearchPill({ value, onChange, placeholder, onSubmit, label }) {
                 flex={1}
                 minHeight={32}
                 fontSize={15}
-                lineHeight={20}
                 color='$ink'
                 paddingVertical={6}
                 textAlignVertical='center'
