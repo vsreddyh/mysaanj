@@ -1,8 +1,8 @@
 name: tests
 
 # Backend node:test suites (in-memory Mongo, no external services) plus
-# expo-doctor for the frontend. The opencode-review workflow handles
-# behaviour review separately.
+# frontend UI guard tests (plain node, no emulator) and expo-doctor.
+# The opencode-review workflow handles behaviour review separately.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -45,5 +45,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Run UI guard tests (node only, no emulator)
+        run: npm test
       - name: Expo doctor
         run: npx expo-doctor

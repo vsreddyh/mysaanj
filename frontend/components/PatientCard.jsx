@@ -1,5 +1,6 @@
 import { YStack, XStack, Text, Button } from 'tamagui';
 import React, { useEffect, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { Avatar } from './ui';
@@ -16,6 +17,9 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         return null;
     });
     const [loadError, setLoadError] = useState(false);
+    // Same freshness rule as ReportCard: re-resolve on focus so edits
+    // made elsewhere (new reports, verified notes) show on return.
+    const isFocused = useIsFocused();
 
     useEffect(() => {
         if (initialInfo) {
@@ -43,7 +47,7 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         return () => {
             cancelled = true;
         };
-    }, [patientinfo, initialInfo]);
+    }, [patientinfo, initialInfo, isFocused]);
 
     if (loadError) {
         return (

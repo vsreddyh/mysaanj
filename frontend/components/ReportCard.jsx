@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { YStack, XStack, Text, Button } from 'tamagui';
+import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { SeverityBadge } from './ui';
@@ -21,6 +22,10 @@ function formatDate(dat) {
 export default function ReportCard({ navigation, reportid }) {
     const [data, setdata] = useState(null);
     const [loadError, setLoadError] = useState(false);
+    // Refetch on focus, not just mount: report docs can change
+    // server-side (verified by doctor, file replaced) while this card
+    // stays mounted underneath the detail screens.
+    const isFocused = useIsFocused();
 
     useEffect(() => {
         let cancelled = false;
@@ -37,7 +42,7 @@ export default function ReportCard({ navigation, reportid }) {
         return () => {
             cancelled = true;
         };
-    }, [reportid]);
+    }, [reportid, isFocused]);
 
     if (loadError) {
         return (
