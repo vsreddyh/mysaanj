@@ -5,8 +5,9 @@ import DiagonalRender from './screens/DiagonalRender';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { TamaguiProvider } from 'tamagui';
+import config from './tamagui.config';
 import Caretaker from './screens/Caretaker';
-import './global.css';
 import CreatePatient from './screens/CreatePatient';
 import Patient from './screens/Patient';
 import NewReport from './screens/addReport';
@@ -45,20 +46,41 @@ export default function App() {
         },
     };
     useEffect(() => {
+        const dialogOpen = { current: false };
         const backAction = () => {
             // Deep in the stack, let React Navigation pop the screen.
             // Only at the root (nothing to go back to) offer to exit.
             if (navigationRef.current?.canGoBack()) {
                 return false;
             }
+            // While the exit-confirm dialog is open, let a second BACK
+            // dismiss it (standard Android behavior) instead of stacking
+            // another alert on top.
+            if (dialogOpen.current) {
+                return false;
+            }
+            dialogOpen.current = true;
             Alert.alert('Hold on!', 'Are you sure you want to exit the app?', [
                 {
                     text: 'Cancel',
-                    onPress: () => null,
+                    onPress: () => {
+                        dialogOpen.current = false;
+                    },
                     style: 'cancel',
                 },
-                { text: 'YES', onPress: () => BackHandler.exitApp() },
-            ]);
+                {
+                    text: 'YES',
+                    onPress: () => {
+                        dialogOpen.current = false;
+                        BackHandler.exitApp();
+                    },
+                },
+            ], {
+                cancelable: true,
+                onDismiss: () => {
+                    dialogOpen.current = false;
+                },
+            });
             return true;
         };
 
@@ -70,13 +92,27 @@ export default function App() {
         return () => backHandler.remove();
     }, []);
     return (
+        <TamaguiProvider config={config} defaultTheme='light'>
         <SafeAreaProvider>
             <NavigationContainer ref={navigationRef} linking={linking}>
-            {/* RN 0.87+ removed StatusBar backgroundColor/translucent (Android
-            is edge-to-edge now); barStyle still applies. */}
+            {/* Global status-bar style: every screen's top is dark
+            (navy/teal headers), so icons stay white/light everywhere.
+            Do NOT add per-screen dark StatusBars. If a light-top screen
+            is ever introduced, give just that screen its own
+            expo-status-bar with style='dark'. */}
         <StatusBar barStyle='light-content' />
-            <Stack.Navigator screenOptions={{ headerShown: false }}>
-                <Stack.Screen name='SplashScreen' component={DiagonalRender} />
+            <Stack.Navigator
+                screenOptions={{
+                    headerShown: false,
+                    animation: 'slide_from_right',
+                    contentStyle: { backgroundColor: '#F1F5F9' },
+                }}
+            >
+                <Stack.Screen
+                    name='SplashScreen'
+                    component={DiagonalRender}
+                    options={{ animation: 'none' }}
+                />
                 <Stack.Screen
                     name='Home'
                     component={Home}
@@ -125,5 +161,6 @@ export default function App() {
             </Stack.Navigator>
             </NavigationContainer>
         </SafeAreaProvider>
+        </TamaguiProvider>
     );
 }

@@ -1,99 +1,220 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { ActivityIndicator } from 'react-native';
+import { YStack, XStack, Text, Button, Input, ScrollView } from 'tamagui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
+import { ErrorBox } from '../components/ui';
 
 const ENDPOINT = {
     Caretaker: '/en/signupcaretaker',
     Doctor: '/en/signupdoctor',
 };
 
+function Field({ icon, ...props }) {
+    return (
+        <XStack
+            alignItems='center'
+            borderRadius={14}
+            borderColor='$line'
+            borderWidth={1}
+            backgroundColor='#F8FAFC'
+            paddingHorizontal={14}
+            marginBottom={16}
+            gap={10}
+        >
+            <Ionicons name={icon} size={18} color='#94A3B8' />
+            <Input backgroundColor='transparent' borderWidth={0} flex={1} paddingVertical={13} fontSize={15} color='$ink' {...props} />
+        </XStack>
+    );
+}
+
 export default function Signup({ navigation, route }) {
+    const insets = useSafeAreaInsets();
     const { role } = route.params ?? {};
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPw, setShowPw] = useState(false);
     const [error, setError] = useState(null);
+    const [busy, setBusy] = useState(false);
 
     if (role !== 'Caretaker' && role !== 'Doctor') {
         return (
-            <View className='flex-1 items-center justify-center'>
-                <Text>Unknown role.</Text>
-                <TouchableOpacity onPress={() => navigation.replace('Home')}>
-                    <Text className='text-blue-600 mt-2'>Go home</Text>
-                </TouchableOpacity>
-            </View>
+            <YStack flex={1} alignItems='center' justifyContent='center' backgroundColor='$canvas'>
+                <Text fontWeight='700'>Unknown role.</Text>
+                <Button onPress={() => navigation.replace('Home')} marginTop={8} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
+                    <Text color='$brand' fontWeight='800'>Go home</Text>
+                </Button>
+            </YStack>
         );
     }
 
+    const isDoctor = role === 'Doctor';
+    const accent = isDoctor ? '$tealBrand' : '$brand';
+
     async function submit() {
+        if (busy) return;
         setError(null);
+        if (!name.trim() || !email.trim() || password.length < 8) {
+            setError('Add your name, a valid email and a password (min 8 chars).');
+            return;
+        }
+        setBusy(true);
         try {
-            await api.post(ENDPOINT[role], { name, email, password });
+            await api.post(ENDPOINT[role], { name: name.trim(), email: email.trim(), password });
             navigation.replace(role);
         } catch (err) {
             console.error(err);
             if (err?.response?.status === 409) {
-                setError('Email already registered. Log in instead.');
+                setError('This email is already registered. Log in instead.');
             } else if (err?.response?.status === 400) {
-                setError(
-                    'Name, valid email and password (min 8 chars) required.'
-                );
+                setError('Name, valid email and password (min 8 chars) required.');
             } else {
-                setError('Signup failed. Try again.');
+                setError('Signup failed. Check your connection and try again.');
             }
+        } finally {
+            setBusy(false);
         }
     }
 
     return (
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} className='px-8'>
-            <Text className='text-2xl font-medium mb-8 text-center'>
-                {role} Signup
-            </Text>
-            <TextInput
-                className='w-full h-12 bg-zinc-300 rounded-2xl pl-4 mb-4'
-                placeholder='Name'
-                value={name}
-                onChangeText={(text) => {
-                    setName(text);
-                    setError(null);
-                }}
-            />
-            <TextInput
-                className='w-full h-12 bg-zinc-300 rounded-2xl pl-4 mb-4'
-                placeholder='Email'
-                autoCapitalize='none'
-                keyboardType='email-address'
-                value={email}
-                onChangeText={(text) => {
-                    setEmail(text);
-                    setError(null);
-                }}
-            />
-            <TextInput
-                className='w-full h-12 bg-zinc-300 rounded-2xl pl-4 mb-4'
-                placeholder='Password (min 8 chars)'
-                secureTextEntry
-                value={password}
-                onChangeText={(text) => {
-                    setPassword(text);
-                    setError(null);
-                }}
-            />
-            {error && <Text className='text-red-500 mb-4'>{error}</Text>}
-            <TouchableOpacity
-                className='w-full h-12 bg-blue-600 rounded-2xl items-center justify-center'
-                onPress={submit}
+        <YStack flex={1} backgroundColor='$canvas'>
+            <ScrollView
+                flex={1}
+                contentContainerStyle={{ paddingBottom: 32 }}
+                keyboardShouldPersistTaps='handled'
+                showsVerticalScrollIndicator={false}
             >
-                <Text className='text-white text-lg'>Sign up</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-                className='mt-4 items-center'
-                onPress={() => navigation.navigate('Login', { role })}
-            >
-                <Text className='text-blue-600'>
-                    Have an account? Log in as {role}
-                </Text>
-            </TouchableOpacity>
-        </ScrollView>
+                <YStack
+                    paddingHorizontal={24}
+                    paddingBottom={40}
+                    borderBottomLeftRadius={32}
+                    borderBottomRightRadius={32}
+                    backgroundColor={isDoctor ? '$tealBrand' : '$ink'}
+                    paddingTop={insets.top + 12}
+                >
+                    <Button
+                        circular
+                        size='$4'
+                        backgroundColor='rgba(255,255,255,0.15)'
+                        pressStyle={{ opacity: 0.7 }}
+                        onPress={() => navigation.goBack()}
+                        icon={<Ionicons name='arrow-back' size={20} color='#fff' />}
+                    />
+                    <Text color='white' fontSize={26} fontWeight='800' marginTop={24}>
+                        Join as {role.toLowerCase()}
+                    </Text>
+                    <Text color='rgba(255,255,255,0.7)' fontSize={14} marginTop={4}>
+                        {isDoctor
+                            ? 'Link a home key after signup to start reviewing reports.'
+                            : 'Create your home workspace and invite doctors with your key.'}
+                    </Text>
+                </YStack>
+
+                <YStack paddingHorizontal={20} paddingTop={24}>
+                    <YStack backgroundColor='white' borderColor='$line' borderWidth={1} borderRadius={20} padding={20}>
+                        <Text fontSize={12} fontWeight='800' letterSpacing={1} textTransform='uppercase' color='$muted' marginBottom={8}>
+                            Full name
+                        </Text>
+                        <Field
+                            icon='person-outline'
+                            placeholder='e.g. Meera Sharma'
+                            value={name}
+                            onChangeText={(t) => {
+                                setName(t);
+                                setError(null);
+                            }}
+                        />
+                        <Text fontSize={12} fontWeight='800' letterSpacing={1} textTransform='uppercase' color='$muted' marginBottom={8}>
+                            Email
+                        </Text>
+                        <Field
+                            icon='mail-outline'
+                            placeholder='you@example.com'
+                            autoCapitalize='none'
+                            keyboardType='email-address'
+                            value={email}
+                            onChangeText={(t) => {
+                                setEmail(t);
+                                setError(null);
+                            }}
+                        />
+                        <Text fontSize={12} fontWeight='800' letterSpacing={1} textTransform='uppercase' color='$muted' marginBottom={8}>
+                            Password
+                        </Text>
+                        <XStack
+                            alignItems='center'
+                            borderRadius={14}
+                            borderColor='$line'
+                            borderWidth={1}
+                            backgroundColor='#F8FAFC'
+                            paddingHorizontal={14}
+                            marginBottom={8}
+                            gap={10}
+                        >
+                            <Ionicons name='lock-closed-outline' size={18} color='#94A3B8' />
+                            <Input backgroundColor='transparent' borderWidth={0}
+                                flex={1}
+                                paddingVertical={13}
+                                fontSize={15}
+                                color='$ink'
+                                placeholder='Minimum 8 characters'
+                                secureTextEntry={!showPw}
+                                value={password}
+                                onChangeText={(t) => {
+                                    setPassword(t);
+                                    setError(null);
+                                }}
+                                onSubmitEditing={submit}
+                            />
+                            <Button onPress={() => setShowPw((s) => !s)} hitSlop={12} padding={4} backgroundColor='transparent' pressStyle={{ opacity: 0.7 }}>
+                                <Ionicons name={showPw ? 'eye-off-outline' : 'eye-outline'} size={19} color='#64748B' />
+                            </Button>
+                        </XStack>
+
+                        <YStack marginTop={8}>
+                            <ErrorBox message={error} />
+                        </YStack>
+
+                        <Button
+                            onPress={submit}
+                            disabled={busy}
+                            backgroundColor={accent}
+                            opacity={busy ? 0.7 : 1}
+                            color='white'
+                            fontWeight='800'
+                            fontSize={16}
+                            borderRadius={14}
+                            paddingVertical={14}
+                            marginTop={8}
+                            pressStyle={{ opacity: 0.85 }}
+                            animation='fast'
+                        >
+                            {busy ? <ActivityIndicator color='#fff' /> : 'Create account'}
+                        </Button>
+                    </YStack>
+
+                    <Button
+                        marginTop={20}
+                        alignItems='center'
+                        borderRadius={16}
+                        borderColor='#CBD5E1'
+                        borderWidth={1}
+                        backgroundColor='white'
+                        paddingVertical={16}
+                        pressStyle={{ opacity: 0.8 }}
+                        onPress={() => navigation.navigate('Login', { role })}
+                    >
+                        <XStack alignItems='center' justifyContent='center' flexWrap='wrap'>
+                            <Text fontSize={14.5} fontWeight='600' color='#334155'>
+                                Have an account?{' '}
+                            </Text>
+                            <Text fontWeight='800' color='$brand' fontSize={14.5}>Log in</Text>
+                        </XStack>
+                    </Button>
+                </YStack>
+            </ScrollView>
+        </YStack>
     );
 }

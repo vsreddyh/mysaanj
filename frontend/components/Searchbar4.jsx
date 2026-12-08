@@ -1,53 +1,47 @@
-import {View,Image, TouchableOpacity, TextInput, Keyboard} from "react-native";
+import { YStack, XStack, Text, Button } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { showMessage } from './feedback';
-export default function Searchbar4({drawer,navigation,setaddkey,query,onQueryChange,onSearchSubmit}) {
+import { HeaderIconBtn, SearchPill } from './Searchbar1';
+
+export default function Searchbar4({ drawer, navigation, setaddkey, query, onQueryChange, onSearchSubmit }) {
     const insets = useSafeAreaInsets();
     const showNotificationsUnavailable = () => {
         showMessage('Notifications are not available in this version.');
     };
-    const submitSearch = () => {
-        // Filtering is live via onChangeText; tapping the magnifier confirms
-        // the query (dismisses the keyboard) so the tap has visible effect.
-        onSearchSubmit?.(query ?? '');
-        Keyboard.dismiss();
-    };
     return (
-        <View className="w-full bg-blue-600 fixed" style={{ paddingTop: insets.top }}>
-        <View className="w-full h-16 flex-row items-center">
-            <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={() => drawer.current?.openDrawer()} accessibilityRole="button" accessibilityLabel="Open menu">
-                <Image source={require('../assets/Menubar.png')} className="h-full w-full"/>
-            </TouchableOpacity>
-            <View className="h-[50%] items-center w-[50%] rounded-3xl flex-row bg-white m-2">
-                <TextInput
-                    className="m-1.5 h-[100%] w-[73%] text-lg text-black"
-                    placeholder={"Search reports"}
-                    value={query ?? ''}
-                    onChangeText={onQueryChange}
-                    onSubmitEditing={submitSearch}
-                    returnKeyType="search"
-                    accessibilityLabel="Search reports"
-                    // Android adds extra font padding inside TextInput, which
-                    // clipped glyph tops/bottoms in this fixed-height pill.
-                    includeFontPadding={false}
-                    textAlignVertical="center"
+        <YStack backgroundColor='$tealBrand' borderBottomLeftRadius={28} borderBottomRightRadius={28} paddingHorizontal={20} paddingBottom={20} paddingTop={insets.top + 12}>
+            <XStack alignItems='center'>
+                <HeaderIconBtn icon='menu' label='Open menu' onPress={() => drawer.current?.openDrawer()} bg='rgba(255,255,255,0.15)' />
+                <YStack flex={1} marginLeft={10}>
+                    <SearchPill value={query} onChange={onQueryChange} onSubmit={onSearchSubmit} placeholder='Search patient, home…' label='Search reports' />
+                </YStack>
+                <Button
+                    circular
+                    size='$4'
+                    backgroundColor='rgba(255,255,255,0.15)'
+                    pressStyle={{ opacity: 0.7 }}
+                    onPress={showNotificationsUnavailable}
+                    accessibilityRole='button'
+                    accessibilityLabel='Notifications'
+                    icon={<Ionicons name='notifications-outline' size={20} color='#fff' />}
                 />
-                <TouchableOpacity
-                    className="h-[90%] w-[17%] justify-center items-center"
-                    onPress={submitSearch}
-                    accessibilityRole="button"
-                    accessibilityLabel="Search"
-                >
-                    <Image source={require('../assets/Search.png')} className="object-contain h-[90%] w-full"/>
-                </TouchableOpacity>
-            </View>
-            <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={showNotificationsUnavailable} accessibilityRole="button" accessibilityLabel="Notifications">
-                <Image source={require('../assets/Bell.png')} className="object-contain h-full w-full"/>
-            </TouchableOpacity>
-            <TouchableOpacity className="h-[50%] w-[11%] m-2" onPress={() => setaddkey(true)} accessibilityRole="button" accessibilityLabel="Add old age home key">
-                <Image source={require('../assets/addkey.png')} className="object-contain h-full w-full"/>
-            </TouchableOpacity>
-        </View>
-        </View>
+                <Button
+                    circular
+                    size='$4'
+                    backgroundColor='white'
+                    marginLeft={8}
+                    pressStyle={{ opacity: 0.85 }}
+                    onPress={() => setaddkey(true)}
+                    accessibilityRole='button'
+                    accessibilityLabel='Add old age home key'
+                    icon={<Ionicons name='key-outline' size={20} color='#0F766E' />}
+                />
+            </XStack>
+            <YStack marginTop={12}>
+                <Text color='white' fontSize={20} fontWeight='800'>Review queue</Text>
+                <Text color='rgba(255,255,255,0.7)' fontSize={12.5} marginTop={2}>Unverified reports awaiting your note</Text>
+            </YStack>
+        </YStack>
     );
 }

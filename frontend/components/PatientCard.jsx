@@ -1,6 +1,9 @@
-import { View, Text, TouchableOpacity } from 'react-native';
+import { YStack, XStack, Text, Button } from 'tamagui';
 import React, { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
+import { Avatar } from './ui';
+
 export default function PatientCard({ patientinfo, navigation, initialInfo }) {
     const [totinfo, settotinfo] = useState(initialInfo || null);
     const [age, setage] = useState(() => {
@@ -13,9 +16,8 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         return null;
     });
     const [loadError, setLoadError] = useState(false);
+
     useEffect(() => {
-        // When the list screen already fetched this card for search
-        // filtering, reuse it instead of issuing a second GET per card.
         if (initialInfo) {
             settotinfo(initialInfo);
             const f = new Date(initialInfo.DOB);
@@ -27,20 +29,14 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         let cancelled = false;
         async function x() {
             try {
-                const response = await api.get(
-                    `/en/getpatientcard?id=${patientinfo}`
-                );
-                if (cancelled) {
-                    return;
-                }
+                const response = await api.get(`/en/getpatientcard?id=${patientinfo}`);
+                if (cancelled) return;
                 settotinfo(response.data);
                 const f = new Date(response.data.DOB);
                 setage(new Date().getFullYear() - f.getFullYear());
             } catch (error) {
                 console.log(error);
-                if (!cancelled) {
-                    setLoadError(true);
-                }
+                if (!cancelled) setLoadError(true);
             }
         }
         x();
@@ -48,40 +44,90 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
             cancelled = true;
         };
     }, [patientinfo, initialInfo]);
+
     if (loadError) {
         return (
-            <View className='flex justify-around mt-2 items-center bg-zinc-300 rounded-3xl w-[85%] h-fit py-4'>
-                <Text className='text-xs'>Failed to load patient.</Text>
-            </View>
+            <XStack
+                backgroundColor='white'
+                borderColor='#FECACA'
+                borderWidth={1}
+                borderRadius={20}
+                marginTop={12}
+                width='92%'
+                paddingHorizontal={20}
+                paddingVertical={16}
+                alignItems='center'
+                gap={8}
+            >
+                <Ionicons name='alert-circle-outline' size={20} color='#DC2626' />
+                <Text fontSize={13.5} fontWeight='600' color='#991B1B'>
+                    Could not load this resident.
+                </Text>
+            </XStack>
         );
     }
+    if (!totinfo) return null;
+
+    const verified = (totinfo.verifiedreports || []).length;
+    const unverified = (totinfo.unverifiedreports || []).length;
+
     return (
-        totinfo && (
-            <TouchableOpacity
-                className='flex justify-around mt-2 items-center bg-zinc-300 rounded-3xl w-[85%] h-fit'
-                onPress={() =>
-                    navigation.navigate('Patient', { info: totinfo })
-                }
+        <Button
+            backgroundColor='white'
+            borderColor='$line'
+            borderWidth={1}
+            borderRadius={20}
+            marginTop={12}
+            width='92%'
+            padding={16}
+            pressStyle={{ opacity: 0.94, scale: 0.99 }}
+            animation='fast'
+            onPress={() => navigation.navigate('Patient', { info: totinfo })}
+        >
+            <YStack flex={1} width='100%'>
+            <XStack alignItems='center'>
+                <Avatar name={totinfo.name} size={54} tone='blue' />
+                <YStack flex={1} marginLeft={14} marginRight={4}>
+                    <Text fontSize={16.5} fontWeight='800' color='$ink' numberOfLines={1}>
+                        {totinfo.name}
+                    </Text>
+                    <XStack marginTop={7} flexWrap='wrap' gap={6}>
+                        {age != null && (
+                            <XStack borderRadius={999} backgroundColor='$canvas' paddingHorizontal={10} paddingVertical={4}>
+                                <Text fontSize={12} fontWeight='700' color='#475569'>{age} yrs</Text>
+                            </XStack>
+                        )}
+                        <XStack borderRadius={999} backgroundColor='$canvas' paddingHorizontal={10} paddingVertical={4}>
+                            <Text fontSize={12} fontWeight='700' color='#475569'>
+                                {totinfo.gender === 'M' ? 'Male' : totinfo.gender === 'F' ? 'Female' : totinfo.gender}
+                            </Text>
+                        </XStack>
+                        <XStack borderRadius={999} backgroundColor='$brandSoft' paddingHorizontal={10} paddingVertical={4}>
+                            <Text fontSize={12} fontWeight='800' color='$brand'>{totinfo.bloodGroup}</Text>
+                        </XStack>
+                    </XStack>
+                </YStack>
+                <YStack width={36} height={36} alignItems='center' justifyContent='center' borderRadius={18} backgroundColor='$canvas'>
+                    <Ionicons name='chevron-forward' size={18} color='#64748B' />
+                </YStack>
+            </XStack>
+
+            <XStack
+                marginTop={14}
+                paddingTop={12}
+                borderTopColor='$canvas'
+                borderTopWidth={1}
             >
-                <View className='flex-row w-[95%] h-fit ml-7 mt-2 mb-1'>
-                    <Text className='text-xs'>Name:- {totinfo.name}</Text>
-                </View>
-                <View className='flex-row w-[95%] h-fit justify-around mt-1 mb-1'>
-                    <Text className='text-xs'>Age:- {age}</Text>
-                    <Text className='text-xs'>Gender:- {totinfo.gender}</Text>
-                    <Text className='text-xs'>
-                        Blood Group:- {totinfo.bloodGroup}
-                    </Text>
-                </View>
-                <View className='flex-row w-[95%] h-fit justify-around mt-1 mb-2'>
-                    <Text className='text-xs text-green-600'>
-                        Verified Reports:-{(totinfo.verifiedreports || []).length}
-                    </Text>
-                    <Text className='text-xs text-red-600'>
-                        Unverified Reports:-{(totinfo.unverifiedreports || []).length}
-                    </Text>
-                </View>
-            </TouchableOpacity>
-        )
+                <XStack flex={1} alignItems='center' gap={8}>
+                    <YStack width={8} height={8} borderRadius={4} backgroundColor='#16A34A' />
+                    <Text fontSize={12.5} fontWeight='800' color='$okBrand'>{verified} verified</Text>
+                </XStack>
+                <XStack flex={1} alignItems='center' justifyContent='flex-end' gap={8}>
+                    <YStack width={8} height={8} borderRadius={4} backgroundColor='#F59E0B' />
+                    <Text fontSize={12.5} fontWeight='800' color='$amberBrand'>{unverified} pending</Text>
+                </XStack>
+            </XStack>
+            </YStack>
+        </Button>
     );
 }
