@@ -73,6 +73,13 @@ export default function Doctor({ navigation, route }) {
 
     // Stable navigation-view reference so DrawerLayoutAndroid does not remount
     // the drawer content on every parent render (dim-scrim-only opens).
+    // refreshing/onRefresh/linkVersion stay in deps deliberately: the drawer
+    // menu refetches on parent pull-to-refresh, deleting/adding a key
+    // refreshes the parent, and linking a home refreshes the doctor drawer
+    // via linkVersion. A new callback identity re-renders the same
+    // <Dsidebar> element with fresh props (seated in a fixed wrapper,
+    // reconciled by type), not remount it — dropdown state and cached menu
+    // survive. Dropping them would stale-closure the drawer instead.
     const renderNavView = useCallback(
         () => (
             <Dsidebar drawer={drawer} navigation={navigation} refreshing={refreshing} onRefresh={onRefresh} linkVersion={linkVersion} />

@@ -111,6 +111,13 @@ export default function Caretaker({ navigation, route }) {
     // the drawer content on every parent render (dim-scrim-only opens).
     // NOTE: must stay above the `!ready` early return — hooks cannot run
     // conditionally or the hook count changes between renders (redbox).
+    // refreshing/onRefresh stay in deps deliberately: the drawer menu
+    // refetches on parent pull-to-refresh via the refreshing prop, and
+    // deleting a key refreshes the parent via onRefresh. A new callback
+    // identity re-renders the same <CSidebar> element with fresh props
+    // (the result is seated in a fixed wrapper and reconciled by type),
+    // not remount it — dropdown state and cached menu survive. Dropping
+    // them would stale-closure the drawer instead.
     const renderNavView = useCallback(
         () => (
             <CSidebar drawer={drawer} navigation={navigation} refreshing={refreshing} onRefresh={onRefresh} />

@@ -140,10 +140,12 @@ test('drawer render callbacks are hooked above every session early-return', () =
 });
 
 test('drawers subscribe to focus internally; hosts keep stable callbacks', () => {
-    // Prop-drilling isFocused through renderNavigationView changes the
-    // callback identity on every focus toggle, remounting the drawer
-    // content (lost dropdown state + refetch). Sidebars subscribe
-    // themselves instead; hosts pass no focus prop.
+    // Sidebars subscribe to focus themselves instead of receiving it
+    // through renderNavigationView (a focus prop would go stale/undefined
+    // on screens that never pass it). Each host therefore defines its
+    // drawer content once via useCallback and passes it by reference —
+    // an inline `renderNavigationView={() => ...}` recreates the function
+    // on every parent render (every keystroke on CreatePatient).
     for (const sidebar of ['components/Sidebar.jsx', 'components/Dsidebar.jsx']) {
         const src = read(path.join(ROOT, sidebar));
         assert.ok(
@@ -162,7 +164,33 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
             !/isFocused=\{/.test(src),
             `${screen} must not prop-drill isFocused into the drawer`
         );
+        assert.ok(
+            /const renderNavView = useCallback\(/.test(src),
+            `${screen} must define the drawer content via useCallback`
+        );
+        assert.ok(
+            /renderNavigationView=\{renderNavView\}/.test(src),
+            `${screen} must pass the stable callback by reference (no inline lambda)`
+        );
     }
+    // The live props below are load-bearing freshness linkages, not
+    // stability accidents: parent pull-to-refresh refetches the drawer
+    // menu (refreshing), deleting a key refreshes the parent (onRefresh),
+    // linking a home refreshes the doctor drawer (linkVersion). Dropping
+    // one from the callback would stale-closure the drawer, so pin them.
+    const caretaker = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
+    assert.ok(
+        /refreshing=\{refreshing\}/.test(caretaker) &&
+            /onRefresh=\{onRefresh\}/.test(caretaker),
+        'Caretaker must forward refreshing/onRefresh into the drawer'
+    );
+    const doctor = read(path.join(ROOT, 'screens', 'Doctor.jsx'));
+    assert.ok(
+        /refreshing=\{refreshing\}/.test(doctor) &&
+            /onRefresh=\{onRefresh\}/.test(doctor) &&
+            /linkVersion=\{linkVersion\}/.test(doctor),
+        'Doctor must forward refreshing/onRefresh/linkVersion into the drawer'
+    );
 });
 
 test('report and patient cards refetch on focus, not just mount', () => {
