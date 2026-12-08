@@ -305,9 +305,10 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
     const bulkDeps = lastDeps(bulkFx);
     assert.ok(
         listDeps &&
+            listDeps.deps.includes('ready') &&
             listDeps.deps.includes('isFocused') &&
             listDeps.deps.includes('refreshing'),
-        'the list fetch effect must watch focus and refresh'
+        'the list fetch effect must watch ready, focus and refresh'
     );
     assert.ok(
         bulkDeps &&
@@ -344,6 +345,41 @@ test('every isFocused-watching fetch skips while unfocused', () => {
         bad,
         [],
         'isFocused in an effect deps without a guard in the same effect fires on blur'
+    );
+});
+
+test('focus-driven fetches keep their isFocused dep (dep+guard cannot go together)', () => {
+    // The blur test only inspects effects whose dep array already contains
+    // isFocused — deleting the dep and the guard together stays green while
+    // freshness silently dies (stale queue, stale resident, blur storms,
+    // stale session). Pin presence per effect, identified by its request.
+    // `ready` is pinned where the effect early-returns on it: without the
+    // dep, the async ready flip never refires the effect and the screen
+    // sits on its loading view forever.
+    const pinned = [
+        ['screens/Doctor.jsx', '/en/getreports', ['ready', 'isFocused']],
+        ['components/PatientInfo.jsx', 'getpatient?id=', ['ready', 'isFocused']],
+        ['components/Sidebar.jsx', 'getoldagehomeinfo', ['isFocused']],
+        ['components/Dsidebar.jsx', 'getdoctorinfo', ['isFocused']],
+        ['api/useRequireSession.js', '/en/checksession', ['isFocused']],
+    ];
+    const missing = [];
+    for (const [file, needle, required] of pinned) {
+        const src = read(path.join(ROOT, file));
+        const chunk = src
+            .split(/(?=useEffect\s*\()/g)
+            .slice(1)
+            .find((c) => c.includes(needle));
+        const found = chunk && lastDeps(chunk);
+        const deps = found ? found.deps : [];
+        for (const dep of required) {
+            if (!deps.includes(dep)) missing.push(`${file} missing ${dep}`);
+        }
+    }
+    assert.deepEqual(
+        missing,
+        [],
+        'focus/ready freshness deps must stay in their effects'
     );
 });
 
