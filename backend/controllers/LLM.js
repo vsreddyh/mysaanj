@@ -18,18 +18,28 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 // Fallback models, tried in order when the primary fails with a retryable
 // (rate-limit/overload/server) error. Comma-separated, e.g.
 // 'gemini-2.5-flash,gemini-3-flash-preview'.
-const GEMINI_FALLBACK_MODELS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-2.5-flash')
+const GEMINI_FALLBACK_MODELS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-2.5-flash,gemini-3-flash-preview')
     .split(',')
     .map((m) => m.trim())
     .filter(Boolean);
 // Per-stage LLM budget. A stalled model call rejects with 504 instead of
 // holding the upload (and the app's spinner) indefinitely.
 const GEMINI_STAGE_TIMEOUT_MS = Number(process.env.GEMINI_STAGE_TIMEOUT_MS) || 90000;
-// Total budget for both LLM stages of one upload. The client timeout must
-// stay above this (see addReport.jsx) so the server always settles first
-// and a late fallback success is still observed instead of surfacing as a
-// client-side failure.
-const UPLOAD_TOTAL_TIMEOUT_MS = Number(process.env.UPLOAD_TOTAL_TIMEOUT_MS) || 150000;
+// Total budget for one upload's parse + LLM work, shared by every attempt
+// so the server always settles before the app's submit timeout gives up.
+// Capped at UPLOAD_TOTAL_TIMEOUT_MAX_MS no matter how the env is tuned:
+// the app's timeout is a hardcoded 180 s, so a raisable total above that
+// would silently re-break the guarantee. Raising the bound requires
+// raising the client timeout with it (see addReport.jsx).
+const UPLOAD_TOTAL_TIMEOUT_MAX_MS = 150000;
+const clampTotalTimeout = (value) =>
+    Math.min(
+        Number(value) || UPLOAD_TOTAL_TIMEOUT_MAX_MS,
+        UPLOAD_TOTAL_TIMEOUT_MAX_MS
+    );
+const UPLOAD_TOTAL_TIMEOUT_MS = clampTotalTimeout(
+    process.env.UPLOAD_TOTAL_TIMEOUT_MS
+);
 
 // Retryable model failures: rate limits, overloads, server errors, and our
 // own stage timeouts. Classification is by FIELD, not just number: the SDK
@@ -236,15 +246,18 @@ const uploadpdf = async (req, res) => {
         const patientName = access.patient.name;
         const home = access.home;
 
-        // Shared clock for both LLM stages: every attempt's timeout is the
-        // smaller of the per-stage budget and the time left in the total
-        // upload budget, so the server always settles (success or 504/503)
-        // before the app's own submit timeout gives up.
+        // Shared clock for the parse + both LLM stages: every attempt's
+        // timeout is the smaller of the per-stage budget and the time left
+        // in the total upload budget, so the server always settles (success
+        // or 504/503) before the app's own submit timeout gives up.
         const uploadStartedAt = Date.now();
         const stageBudgetMs = () =>
             Math.max(
                 1000,
-                UPLOAD_TOTAL_TIMEOUT_MS - (Date.now() - uploadStartedAt)
+                Math.min(
+                    GEMINI_STAGE_TIMEOUT_MS,
+                    UPLOAD_TOTAL_TIMEOUT_MS - (Date.now() - uploadStartedAt)
+                )
             );
 
         const uploadFile = async (data, name) => {
@@ -253,13 +266,21 @@ const uploadpdf = async (req, res) => {
             let parsed;
             try {
                 const pdfParser = new PDFParse({ data: buffer });
-                const pdfResult = await pdfParser.getText();
+                const pdfResult = await withStageTimeout(
+                    pdfParser.getText(),
+                    'PDF text extraction',
+                    stageBudgetMs()
+                );
                 parsed = pdfResult.text;
                 await pdfParser.destroy();
             } catch (pdfError) {
-                pdfError.statusCode = 422;
-                pdfError.publicMessage =
-                    'Could not extract text from the PDF';
+                // A stage timeout already carries its own 504 mapping; only
+                // genuine parse failures become 422.
+                if (pdfError.statusCode == null) {
+                    pdfError.statusCode = 422;
+                    pdfError.publicMessage =
+                        'Could not extract text from the PDF';
+                }
                 throw pdfError;
             }
             async function function1(parsed, modelName, ms) {
@@ -573,4 +594,4 @@ const pdfid = async (req, res) => {
     }
 };
 
-module.exports = { uploadpdf, pdfid, extractJson, parseReportDate, isRetryableModelError, withStageTimeout, withModelFallback };
+module.exports = { uploadpdf, pdfid, extractJson, parseReportDate, isRetryableModelError, withStageTimeout, withModelFallback, clampTotalTimeout, UPLOAD_TOTAL_TIMEOUT_MAX_MS };

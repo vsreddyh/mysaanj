@@ -138,8 +138,9 @@ Required env vars (see `backend/.env.example`):
   pipeline (see `backend/.env.example`): pinned primary,
   comma-separated fallbacks tried on rate-limit/overload/server
   errors, per-stage LLM budget (default 90 s), and a total upload
-  budget (default 150 s) that the app's 180 s submit timeout always
-  outlives, so a late fallback success is still observed. Only
+  budget (default 150 s, hard ceiling) covering PDF parsing + LLM
+  attempts that the app's 180 s submit timeout always outlives, so a
+  late fallback success is still observed. Only
   model-call failures fail over — parse and persistence errors fail
   fast with their own mappings.
 

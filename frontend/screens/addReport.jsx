@@ -89,11 +89,11 @@ export default function NewReport({ navigation, route }) {
                 filename: 'Report',
                 patientId: info._id,
                 name: info?.name,
-                // Bound the spinner: the server settles every upload within
-                // UPLOAD_TOTAL_TIMEOUT_MS (default 150 s), so 180 s here
-                // always outlives it and a late fallback success is still
-                // observed. A timeout lands in the catch below and shows
-                // the same Upload-failed banner.
+                // Bound the spinner: the server caps every upload at 150 s
+                // total (UPLOAD_TOTAL_TIMEOUT_MS, hard ceiling), so 180 s
+                // here always outlives it and a late fallback success is
+                // still observed. A timeout lands in the catch below and
+                // shows the same Upload-failed banner.
             }, { timeout: 180000 });
             setloading(false);
             if (response.data?.data === true) {

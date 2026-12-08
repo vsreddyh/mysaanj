@@ -8,6 +8,8 @@ const {
     isRetryableModelError,
     withStageTimeout,
     withModelFallback,
+    clampTotalTimeout,
+    UPLOAD_TOTAL_TIMEOUT_MAX_MS,
 } = require('../controllers/LLM.js');
 
 test('isRetryableModelError treats overload/rate-limit/server errors as retryable', () => {
@@ -110,6 +112,13 @@ test('withModelFallback never normalizes persistence errors to 503', async () =>
             return true;
         }
     );
+});
+
+test('clampTotalTimeout caps the total at the client-paired ceiling', () => {
+    assert.equal(clampTotalTimeout(undefined), 150000);
+    assert.equal(clampTotalTimeout('999999'), 150000);
+    assert.equal(clampTotalTimeout('garbage'), 150000);
+    assert.equal(clampTotalTimeout('60000'), 60000);
 });
 
 test('withModelFallback passes the shared budget down to attempts', async () => {
