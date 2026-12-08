@@ -60,6 +60,42 @@ function lastDeps(chunk) {
         : null;
 }
 
+// Comment-free lines: block comments and full-line // comments stripped so
+// prose can neither satisfy nor break a structural check. (Trailing //
+// comments are harmless: every matcher below also requires code tokens on
+// the same line.)
+function codeLines(s) {
+    return s
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .split('\n');
+}
+
+// True only for a top-level early return on !isFocused in the head slice:
+// the guard sits at the effect body's own indent (first statement level),
+// so a comment or nested-function guard with the same text does not count.
+// Indent is read off the slice, so this holds for any file base indent.
+function topGuarded(head) {
+    const lines = codeLines(head);
+    const second = lines.findIndex((ln, idx) => idx > 0 && /\S/.test(ln));
+    const bi = second === -1 ? '    ' : lines[second].match(/^\s*/)[0];
+    const atBody = (ln) =>
+        ln.length > bi.length && ln.startsWith(bi) && /\S/.test(ln[bi]);
+    for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        if (!atBody(ln) || !/!isFocused/.test(ln)) continue;
+        if (/\bif\s*\(.*\)\s*\{?\s*return\b/.test(ln)) return true;
+        if (new RegExp('^' + bi + 'if\\s*\\(.*\\)\\s*\\{\\s*$').test(ln)) {
+            for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
+                const inner = lines[j];
+                if (/^\s*return\b/.test(inner)) return true;
+                if (atBody(inner)) break;
+            }
+        }
+    }
+    return false;
+}
+
 test('no press= props (Tamagui press feedback is pressStyle)', () => {
     // Any spacing/newlines between tokens; any press= value is dead in
     // Tamagui (pressStyle is the API), single- or double-brace alike.
@@ -320,12 +356,26 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
         'the bulk effect must watch the list result alone'
     );
     assert.ok(
-        /if\s*\(\s*!isFocused\s*\)/.test(bulkFx),
-        'the bulk effect must re-check focus without deping on it'
-    );
-    assert.ok(
         /if\s*\(\s*!list/.test(bulkFx),
         'the bulk effect must still handle the empty list'
+    );
+    // The re-check must be top-level (a nested check inside fetchCards
+    // would fire all N requests before checking) and ahead of the
+    // empty-list handling. The post-await publish must read live focus
+    // from the ref — blur never re-runs this effect, so no cleanup flag
+    // can catch blur-during-bulk.
+    const emptyAt = bulkFx.search(/if\s*\(\s*!list/);
+    assert.ok(
+        emptyAt !== -1 && topGuarded(bulkFx.slice(0, emptyAt)),
+        'the bulk effect must re-check focus at top level first'
+    );
+    assert.ok(
+        /isFocusedRef\.current/.test(bulkFx),
+        'the bulk publish must read live focus from the ref'
+    );
+    assert.ok(
+        /isFocusedRef\.current\s*=\s*isFocused/.test(src),
+        'the focus ref must stay wired to useIsFocused'
     );
 });
 
@@ -334,38 +384,8 @@ test('every isFocused-watching fetch skips while unfocused', () => {
     // chunk whose own dep array mentions isFocused must guard on it in the
     // same chunk, or it fires on blur (navigate-away) as well as on focus.
     // Only a top-level early return counts: comments and nested-function
-    // guards do not stop the effect body itself.
-    const codeLines = (s) =>
-        s
-            .replace(/\/\*[\s\S]*?\*\//g, '')
-            .replace(/^\s*\/\/.*$/gm, '')
-            .split('\n');
-    // The guard must sit at the effect body's own indent (first statement
-    // level under useEffect) — a comment or a nested-function guard with
-    // the same text does not stop the effect body itself. Indent is read
-    // off the chunk, so this holds for any file base indent.
-    const topGuarded = (chunk, head) => {
-        const lines = codeLines(head);
-        const second = lines.findIndex(
-            (ln, idx) => idx > 0 && /\S/.test(ln)
-        );
-        const bi = second === -1 ? '    ' : lines[second].match(/^\s*/)[0];
-        const atBody = (ln) =>
-            ln.length > bi.length && ln.startsWith(bi) && /\S/.test(ln[bi]);
-        for (let i = 0; i < lines.length; i++) {
-            const ln = lines[i];
-            if (!atBody(ln) || !/!isFocused/.test(ln)) continue;
-            if (/\bif\s*\(.*\)\s*\{?\s*return\b/.test(ln)) return true;
-            if (new RegExp('^' + bi + 'if\\s*\\(.*\\)\\s*\\{\\s*$').test(ln)) {
-                for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
-                    const inner = lines[j];
-                    if (/^\s*return\b/.test(inner)) return true;
-                    if (atBody(inner)) break;
-                }
-            }
-        }
-        return false;
-    };
+    // guards do not stop the effect body itself (see module-scope
+    // topGuarded).
     const bad = [];
     for (const f of files) {
         const src = read(f);
@@ -373,7 +393,7 @@ test('every isFocused-watching fetch skips while unfocused', () => {
         for (const chunk of chunks) {
             const found = lastDeps(chunk);
             if (!found || !/\bisFocused\b/.test(found.deps.join(','))) continue;
-            if (!topGuarded(chunk, chunk.slice(0, found.index))) {
+            if (!topGuarded(chunk.slice(0, found.index))) {
                 bad.push(`${rel(f)} (deps [${found.deps.join(', ')}])`);
             }
         }
@@ -430,7 +450,7 @@ test('isFocused-watching async effects discard late resolves after blur', () => 
     // cancelled at the list effect instead.)
     const bad = [];
     for (const f of files) {
-        if (!/\.(jsx|js)$/.test(f)) continue;
+        if (!/\.(jsx|js|ts|tsx)$/.test(f)) continue;
         const src = read(f);
         const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
         for (const chunk of chunks) {

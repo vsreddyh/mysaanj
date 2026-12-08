@@ -27,6 +27,11 @@ export default function Caretaker({ navigation, route }) {
         setTimeout(() => setRefreshing(false), 1200);
     }, []);
     const isFocused = useIsFocused();
+    // Live focus for post-await checks: blur does not re-run effects that
+    // deliberately omit isFocused from deps (the chained bulk), so their
+    // cleanup flags cannot catch blur-during-fetch. Read the ref instead.
+    const isFocusedRef = useRef(isFocused);
+    isFocusedRef.current = isFocused;
     const drawer = useRef(null);
     const [list, setlist] = useState(null);
     const [loadError, setLoadError] = useState(null);
@@ -115,15 +120,19 @@ export default function Caretaker({ navigation, route }) {
                     }
                 })
             );
-            if (!cancelled) {
-                const next = {};
-                for (const [key, value] of entries) {
-                    if (value) next[key] = value;
-                }
-                setCards(next);
-                setCardsLoading(false);
-                setSummariesDone(true);
+            // Blurred mid-fetch: publish nothing backgrounded. Blur does
+            // not re-run this effect (no focus dep by design), so the
+            // cleanup flag above cannot catch it — read live focus from
+            // the ref instead. BACK refires the list fetch, so the data
+            // arrives on return anyway.
+            if (cancelled || !isFocusedRef.current) return;
+            const next = {};
+            for (const [key, value] of entries) {
+                if (value) next[key] = value;
             }
+            setCards(next);
+            setCardsLoading(false);
+            setSummariesDone(true);
         }
         fetchCards();
         return () => {
