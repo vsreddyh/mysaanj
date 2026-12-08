@@ -129,10 +129,12 @@ export default function Caretaker({ navigation, route }) {
             // Blurred mid-fetch: publish nothing backgrounded. Blur does
             // not re-run this effect (no focus dep by design), so the
             // cleanup flag above cannot catch it — read live focus from
-            // the ref instead. Reset the loading flag so cards left
-            // without bulk data can fall back to their individual fetch;
-            // BACK refires the list fetch, so fresh data arrives on return
-            // anyway.
+            // the ref instead. Suppression then stays on until the next
+            // successful list fetch drives a fresh bulk: there is
+            // deliberately no per-card retry after a discard, since
+            // retrying individually on return would race the chained bulk
+            // and double the fetch. Reset the loading flag so a stuck
+            // spinner does not outlive the discarded run.
             if (cancelled) return;
             if (!isFocusedRef.current) {
                 setCardsLoading(false);

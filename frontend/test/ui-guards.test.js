@@ -180,16 +180,38 @@ function topGuarded(head, token = '!isFocused') {
             );
         }
         if (!ln.includes(token)) return false;
+        // Positive form only: any negation (!x, x ==/=== false, x !=/!==
+        // true and the Yoda mirrors, parenthesized or not) inverts the
+        // check and must not satisfy the pin.
+        const esc = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const negated = new RegExp(
-            '![ \\t]*' + token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+            `!\\s*\\(?\\s*${esc}|${esc}\\s*!={1,2}\\s*true|${esc}\\s*={2,3}\\s*false|false\\s*={2,3}\\s*${esc}|true\\s*!={1,2}\\s*${esc}`
         );
         return !negated.test(ln);
     };
     for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
         if (!atBody(ln) || !hasToken(ln)) continue;
-        if (/\bif\s*\(.*\)\s*return\b/.test(ln)) return true;
-        if (/\bif\s*\(.*\)\s*\{[^\n}]*\breturn\b/.test(ln)) return true;
+        // A matching `if` only guards when it sits at brace depth zero on
+        // its own line: a nested `if (...) return` inside same-line braces
+        // (e.g. `if (x) { if (y) return; }`) does not always guard.
+        const braceDepth = (s) => {
+            let d = 0;
+            for (const ch of s) {
+                if (ch === '{') d++;
+                else if (ch === '}') d--;
+            }
+            return d;
+        };
+        let m;
+        const reBare = /\bif\s*\([^;{}]*\)\s*return\b/g;
+        while ((m = reBare.exec(ln))) {
+            if (braceDepth(ln.slice(0, m.index)) === 0) return true;
+        }
+        const reSame = /\bif\s*\(.*\)\s*\{([^\n}]*)\breturn\b/g;
+        while ((m = reSame.exec(ln))) {
+            if (braceDepth(ln.slice(0, m.index)) === 0 && !/\bif\b/.test(m[1])) return true;
+        }
         if (new RegExp('^' + bi + 'if\\s*\\(.*\\)\\s*\\{\\s*$').test(ln)) {
             for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
                 const inner = lines[j];
@@ -340,7 +362,7 @@ test('drawer render callbacks are hooked above every session early-return', () =
         const isHookLine = (i) => /\buse[A-Z]\w*\(/.test(lines[i]);
         const isReturnLine = (i) => {
             const ln = lines[i];
-            if (/\bif\s*\(.*\)\s*return\b/.test(ln)) return true;
+            if (/\bif\s*\([^;{}]*\)\s*return\b/.test(ln)) return true;
             const open = ln.match(/^\s*if\s*\(.*\)\s*\{\s*$/);
             if (!open) return false;
             const baseIndent = ln.match(/^\s*/)[0].length;
@@ -534,9 +556,11 @@ test('error views yield to cached data (banner + stale, not blank)', () => {
     // the banner copy per surface (strings kept for copy, code structure
     // checked on stripped code).
     const check = (file, condRe, banner) => {
-        const { code, bare } = scan(read(path.join(ROOT, file)));
+        const { bare } = scan(read(path.join(ROOT, file)));
         assert.ok(condRe.test(bare), `${file} must gate its full error on empty cache`);
-        assert.ok(code.includes(banner), `${file} must banner stale data on refresh failure`);
+        // Banner copy lives in JSX text, which survives stripping; a plain
+        // string literal with the same words does not satisfy the pin.
+        assert.ok(bare.includes(banner), `${file} must banner stale data on refresh failure`);
     };
     check(
         'screens/Caretaker.jsx',
