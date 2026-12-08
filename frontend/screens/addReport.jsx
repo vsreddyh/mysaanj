@@ -89,7 +89,12 @@ export default function NewReport({ navigation, route }) {
                 filename: 'Report',
                 patientId: info._id,
                 name: info?.name,
-            });
+                // Bound the spinner: the server caps every upload at 150 s
+                // total (UPLOAD_TOTAL_TIMEOUT_MS, hard ceiling), so 180 s
+                // here always outlives it and a late fallback success is
+                // still observed. A timeout lands in the catch below and
+                // shows the same Upload-failed banner.
+            }, { timeout: 180000 });
             setloading(false);
             if (response.data?.data === true) {
                 navigation.navigate('Patient', { info });
@@ -219,7 +224,7 @@ export default function NewReport({ navigation, route }) {
                     </Button>
                     {loading && (
                         <Text textAlign='center' fontSize={12.5} color='$muted' marginTop={12}>
-                            This can take up to a minute — please keep the app open.
+                            This can take a few minutes — please keep the app open.
                         </Text>
                     )}
                 </YStack>

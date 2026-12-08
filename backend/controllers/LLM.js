@@ -12,7 +12,125 @@ const {
 
 // Current stable flash model (was gemini-1.5-flash). Pinned, not the
 // -latest alias, so model swaps never happen silently under this pipeline.
-const GEMINI_MODEL = 'gemini-3.8-flash';
+// Overridable for ops without a redeploy; the fallback chain below still
+// applies on top of whatever primary is configured.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+// Fallback models, tried in order when the primary fails with a retryable
+// (rate-limit/overload/server) error. Comma-separated, e.g.
+// 'gemini-2.5-flash,gemini-3-flash-preview'.
+const GEMINI_FALLBACK_MODELS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-2.5-flash,gemini-3-flash-preview')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+// Per-stage LLM budget. A stalled model call rejects with 504 instead of
+// holding the upload (and the app's spinner) indefinitely.
+const GEMINI_STAGE_TIMEOUT_MS = Number(process.env.GEMINI_STAGE_TIMEOUT_MS) || 90000;
+// Total budget for one upload's parse + LLM work, shared by every attempt
+// so the server always settles before the app's submit timeout gives up.
+// Capped at UPLOAD_TOTAL_TIMEOUT_MAX_MS no matter how the env is tuned:
+// the app's timeout is a hardcoded 180 s, so a raisable total above that
+// would silently re-break the guarantee. Raising the bound requires
+// raising the client timeout with it (see addReport.jsx).
+const UPLOAD_TOTAL_TIMEOUT_MAX_MS = 150000;
+const clampTotalTimeout = (value) =>
+    Math.min(
+        Number(value) || UPLOAD_TOTAL_TIMEOUT_MAX_MS,
+        UPLOAD_TOTAL_TIMEOUT_MAX_MS
+    );
+const UPLOAD_TOTAL_TIMEOUT_MS = clampTotalTimeout(
+    process.env.UPLOAD_TOTAL_TIMEOUT_MS
+);
+
+// Retryable model failures: rate limits, overloads, server errors, and our
+// own stage timeouts. Classification is by FIELD, not just number: the SDK
+// reports HTTP failures in `.status`, while `.statusCode` is ours — our
+// 504 stage timeout fails over, but our 422/502 parse failures (and any
+// other app-level status) fail fast. Anything else is not retryable.
+const isRetryableModelError = (error) => {
+    if (error?.isPersistenceError) return false;
+    if (typeof error?.status === 'number') {
+        const status = error.status;
+        return status === 408 || status === 429 || status >= 500;
+    }
+    if (typeof error?.statusCode === 'number') {
+        return error.statusCode === 504;
+    }
+    return /429|5\d\d|overload|unavailable|rate.?limit|timeout|timed out/i.test(
+        String(error?.message || '')
+    );
+};
+
+// Races a model call against the stage budget. The race subscribes to the
+// original promise immediately, so a late rejection after a timeout win is
+// still handled and never surfaces as unhandled.
+const withStageTimeout = (
+    promise,
+    label,
+    ms = GEMINI_STAGE_TIMEOUT_MS
+) => {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+            const error = new Error(`${label} timed out`);
+            error.statusCode = 504;
+            error.publicMessage = 'Analysis took too long, try again';
+            reject(error);
+        }, ms);
+    });
+    return Promise.race([promise, timeout]).finally(() =>
+        clearTimeout(timer)
+    );
+};
+
+// Persistence work that happens to run inside a retry closure is tagged
+// so a DB failure fails fast with its own mapping instead of failing over
+// to another model (and getting remapped to model overload on exhaustion).
+const persistenceGuard = async (work) => {
+    try {
+        return await work();
+    } catch (error) {
+        error.isPersistenceError = true;
+        throw error;
+    }
+};
+
+// Runs one pipeline stage against the primary model, then each fallback in
+// order, until one succeeds or a non-retryable error aborts the chain. A
+// fully exhausted chain throws the last error, normalized to 503 when the
+// SDK did not already attach a status. `budgetMs` caps the per-attempt
+// timeout so a shared total budget can shrink later attempts; it defaults
+// to the full stage budget.
+const withModelFallback = async (
+    attempt,
+    label,
+    budgetMs = () => GEMINI_STAGE_TIMEOUT_MS
+) => {
+    const models = [
+        GEMINI_MODEL,
+        ...GEMINI_FALLBACK_MODELS.filter((m) => m !== GEMINI_MODEL),
+    ];
+    let lastError = null;
+    for (const name of models) {
+        try {
+            return await attempt(
+                name,
+                Math.min(GEMINI_STAGE_TIMEOUT_MS, budgetMs())
+            );
+        } catch (error) {
+            lastError = error;
+            if (!isRetryableModelError(error)) throw error;
+        }
+    }
+    if (
+        lastError &&
+        lastError.statusCode == null &&
+        !lastError.isPersistenceError
+    ) {
+        lastError.statusCode = 503;
+        lastError.publicMessage = 'Analysis service unavailable, try again';
+    }
+    throw lastError;
+};
 
 // The server holds one shared mongoose connection (see index.js); every
 // handler below borrows it instead of opening per-request clients.
@@ -128,27 +246,49 @@ const uploadpdf = async (req, res) => {
         const patientName = access.patient.name;
         const home = access.home;
 
+        // Shared clock for the parse + both LLM stages: every attempt's
+        // timeout is the smaller of the per-stage budget and the time left
+        // in the total upload budget, so the server always settles (success
+        // or 504/503) before the app's own submit timeout gives up.
+        const uploadStartedAt = Date.now();
+        const stageBudgetMs = () =>
+            Math.max(
+                1000,
+                Math.min(
+                    GEMINI_STAGE_TIMEOUT_MS,
+                    UPLOAD_TOTAL_TIMEOUT_MS - (Date.now() - uploadStartedAt)
+                )
+            );
+
         const uploadFile = async (data, name) => {
             const buffer = Buffer.from(data, 'base64');
             const bucket = new GridFSBucket(db);
             let parsed;
             try {
                 const pdfParser = new PDFParse({ data: buffer });
-                const pdfResult = await pdfParser.getText();
+                const pdfResult = await withStageTimeout(
+                    pdfParser.getText(),
+                    'PDF text extraction',
+                    stageBudgetMs()
+                );
                 parsed = pdfResult.text;
                 await pdfParser.destroy();
             } catch (pdfError) {
-                pdfError.statusCode = 422;
-                pdfError.publicMessage =
-                    'Could not extract text from the PDF';
+                // A stage timeout already carries its own 504 mapping; only
+                // genuine parse failures become 422.
+                if (pdfError.statusCode == null) {
+                    pdfError.statusCode = 422;
+                    pdfError.publicMessage =
+                        'Could not extract text from the PDF';
+                }
                 throw pdfError;
             }
-            async function function1(parsed) {
+            async function function1(parsed, modelName, ms) {
                 const apiKey = process.env.GEMINI_API_KEY;
                 const genAI = new GoogleGenerativeAI(apiKey);
 
                 const model = genAI.getGenerativeModel({
-                    model: GEMINI_MODEL,
+                    model: modelName,
                     systemInstruction:
                         'If input is not related to medical diagnosis must respond with only {\n"medicalQuery":"no"\n}',
                 });
@@ -196,9 +336,13 @@ const uploadpdf = async (req, res) => {
                         },
                     ],
                 });
-                const result = await chatSession.sendMessage(
-                    'the below information will provide you a data of test report file , fetch the parameters as json object and If data is not related to medical diagnosis must respond with only {\n"medicalQuery":"no"\n} \n' +
-                        parsed
+                const result = await withStageTimeout(
+                    chatSession.sendMessage(
+                        'the below information will provide you a data of test report file , fetch the parameters as json object and If data is not related to medical diagnosis must respond with only {\n"medicalQuery":"no"\n} \n' +
+                            parsed
+                    ),
+                    'Report extraction',
+                    ms
                 );
                 const matter = result.response.text();
                 let jsonObject;
@@ -216,7 +360,11 @@ const uploadpdf = async (req, res) => {
 
                 return jsonObject;
             }
-            const response = await function1(parsed);
+            const response = await withModelFallback(
+                (name, ms) => function1(parsed, name, ms),
+                'Report extraction',
+                stageBudgetMs
+            );
             if (response === false) {
                 return { fileId: null, jsonObject: null };
             }
@@ -252,24 +400,14 @@ const uploadpdf = async (req, res) => {
         const fileId = fileDetails.fileId;
         const jsonObject = fileDetails.jsonObject;
 
-        async function function2(fileId, jsonObject, patientId, name, home) {
-            // Snapshot the extracted values before patient context is mixed
-            // into jsonObject for the analysis prompt below.
-            const extractedValues = { ...jsonObject };
-
+        async function function2(fileId, jsonObject, extractedValues, patientId, name, home, modelName, ms) {
             const apiKey = process.env.GEMINI_API_KEY;
             const genAI = new GoogleGenerativeAI(apiKey);
             const model = genAI.getGenerativeModel({
-                model: GEMINI_MODEL,
+                model: modelName,
                 systemInstruction:
                     'you are a medical reports analyzer which analyze the reports and give output in a specific format where the  Keys are summary of analysis, Date of report , Precautions, Possible disease risks, severity rating out of 10, which specialist(one or less) is needed. the format of output should be in:  Short-Analysis:String,Precautions:Array,Possible-disease risks:Array,Severity:int,specialist:String as json format\n',
             });
-            jsonObject['chronic conditions'] = await patient
-                .findOne({ _id: patientId })
-                .select({ chronics: 1, '-_id': 1 });
-            jsonObject['medications'] = await patient
-                .findOne({ _id: patientId })
-                .select({ Medications: 1, '-_id': 1 });
             const generationConfig = {
                 temperature: 0,
                 topP: 0.95,
@@ -300,7 +438,11 @@ const uploadpdf = async (req, res) => {
                 ],
             });
             const valuej = JSON.stringify(jsonObject);
-            const result = await chatSession.sendMessage(valuej);
+            const result = await withStageTimeout(
+                chatSession.sendMessage(valuej),
+                'Report analysis',
+                ms
+            );
             let analysisjson;
             try {
                 analysisjson = extractJson(result.response.text());
@@ -314,7 +456,9 @@ const uploadpdf = async (req, res) => {
             // created together, so there is no half-written window. If the
             // patient link fails below, the just-created report is rolled
             // back; the caller additionally removes the GridFS file.
-            const patientDetails = await patient.findOne({ _id: patientId });
+            const patientDetails = await persistenceGuard(() =>
+                patient.findOne({ _id: patientId })
+            );
             if (!patientDetails) {
                 const missing = new Error('Patient not found');
                 missing.statusCode = 404;
@@ -351,18 +495,41 @@ const uploadpdf = async (req, res) => {
                         .deleteOne({ _id: created._id })
                         .catch(() => {});
                 }
+                dbError.isPersistenceError = true;
                 throw dbError;
             }
             return true;
         }
         let analysis_response;
         try {
-            analysis_response = await function2(
-                fileId,
-                jsonObject,
-                patientId,
-                patientName,
-                home
+            // Enrich once, outside the retry chain: retries must snapshot
+            // extraction-only values, never patient context mixed in by a
+            // previous attempt.
+            const extractedValues = { ...jsonObject };
+            jsonObject['chronic conditions'] = await persistenceGuard(() =>
+                patient
+                    .findOne({ _id: patientId })
+                    .select({ chronics: 1, '-_id': 1 })
+            );
+            jsonObject['medications'] = await persistenceGuard(() =>
+                patient
+                    .findOne({ _id: patientId })
+                    .select({ Medications: 1, '-_id': 1 })
+            );
+            analysis_response = await withModelFallback(
+                (name, attemptMs) =>
+                    function2(
+                        fileId,
+                        jsonObject,
+                        extractedValues,
+                        patientId,
+                        patientName,
+                        home,
+                        name,
+                        attemptMs
+                    ),
+                'Report analysis',
+                stageBudgetMs
             );
         } catch (analysisError) {
             // The file is already in GridFS with no report pointing at it -
@@ -427,4 +594,4 @@ const pdfid = async (req, res) => {
     }
 };
 
-module.exports = { uploadpdf, pdfid, extractJson, parseReportDate };
+module.exports = { uploadpdf, pdfid, extractJson, parseReportDate, isRetryableModelError, withStageTimeout, withModelFallback, clampTotalTimeout, UPLOAD_TOTAL_TIMEOUT_MAX_MS };

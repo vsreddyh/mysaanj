@@ -133,6 +133,16 @@ Required env vars (see `backend/.env.example`):
 - `MONGO_URL` — MongoDB URI used by Mongoose and GridFS/report storage.
 - `GEMINI_API_KEY` — Google Gemini API key.
 - `SESSION_KEY` — random secret for signing session cookies.
+- `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_STAGE_TIMEOUT_MS`,
+  `UPLOAD_TOTAL_TIMEOUT_MS` — optional model policy for the report
+  pipeline (see `backend/.env.example`): pinned primary,
+  comma-separated fallbacks tried on rate-limit/overload/server
+  errors, per-stage LLM budget (default 90 s), and a total upload
+  budget (default 150 s, hard ceiling) covering PDF parsing + LLM
+  attempts that the app's 180 s submit timeout always outlives, so a
+  late fallback success is still observed. Only
+  model-call failures fail over — parse and persistence errors fail
+  fast with their own mappings.
 
 ### Hosting
 
