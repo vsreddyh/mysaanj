@@ -97,8 +97,10 @@ shares their home key: tap `+`, enter the key from the caretaker's sidebar
 Backend versions: see `backend/package.json` (`engines` pins the Node
 floor). Frontend: Expo SDK 58 / React 19 / RN 0.88 (see
 `frontend/package.json`). Automated checks: `cd backend && npm test`
-(node:test, in-memory Mongo - auth, validation, review transition);
-CI runs backend tests + `expo-doctor` on every PR. Signup
+(node:test, in-memory Mongo - auth, validation, review transition) and
+`cd frontend && npm test` (node:test UI guards - Tamagui/API/focus rules,
+no emulator); CI runs backend tests + frontend UI guard tests +
+`expo-doctor` on every PR. Signup
 generates a random key for new homes; homes created before this change
 have none — set one manually in MongoDB for them or they can never be
 linked.

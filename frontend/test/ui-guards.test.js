@@ -33,7 +33,7 @@ function walk(dir, out = []) {
             // scan themselves.
             if (entry.name === 'test') continue;
             walk(full, out);
-        } else if (/\.(jsx|js)$/.test(entry.name)) out.push(full);
+        } else if (/\.(jsx|js|ts|tsx)$/.test(entry.name)) out.push(full);
     }
     return out;
 }
@@ -41,7 +41,7 @@ function walk(dir, out = []) {
 const files = walk(ROOT);
 assert.ok(
     files.length > 10,
-    `expected to find the frontend screens, found ${files.length} jsx files`
+    `expected to find the frontend screens, found ${files.length} modules`
 );
 const rel = (f) => path.relative(ROOT, f);
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -49,7 +49,7 @@ const read = (f) => fs.readFileSync(f, 'utf8');
 test('no press={{ props (Tamagui press feedback is pressStyle)', () => {
     // Allow spacing/newlines between tokens: press = {{ ... }}.
     const offenders = files.filter((f) =>
-        /press\s*=\s*\{\{/.test(read(f))
+        /press\s*=\s*\{\s*\{/.test(read(f))
     );
     assert.deepEqual(
         offenders.map(rel),
