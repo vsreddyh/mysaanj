@@ -51,7 +51,7 @@ export default function Caretaker({ navigation, route }) {
     const [summariesDone, setSummariesDone] = useState(false);
 
     useEffect(() => {
-        if (!ready) return;
+        if (!ready || !isFocused) return;
         async function getcurr() {
             try {
                 const response1 = await api.get('/en/getpatients');
@@ -66,7 +66,7 @@ export default function Caretaker({ navigation, route }) {
     }, [ready, isFocused, refreshing]);
 
     useEffect(() => {
-        if (!ready || !list || list.length === 0) {
+        if (!ready || !isFocused || !list || list.length === 0) {
             setCards({});
             setCardsLoading(false);
             setSummariesDone(!list || list.length === 0);

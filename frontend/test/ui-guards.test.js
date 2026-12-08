@@ -24,11 +24,16 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 
-function walk(dir, out = []) {    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+function walk(dir, out = []) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (full.includes('node_modules')) continue;
-        if (entry.isDirectory()) walk(full, out);
-        else if (entry.name.endsWith('.jsx')) out.push(full);
+        if (entry.isDirectory()) {
+            // The guards describe the very patterns they forbid, so never
+            // scan themselves.
+            if (entry.name === 'test') continue;
+            walk(full, out);
+        } else if (/\.(jsx|js)$/.test(entry.name)) out.push(full);
     }
     return out;
 }
@@ -54,9 +59,9 @@ test('no press={{ props (Tamagui press feedback is pressStyle)', () => {
 });
 
 test("no transition key props (animation keys go via animation=)", () => {
-    // Any quote/brace style: the prop never wires an animation driver key.
+    // Any spacing/quote/brace style: the prop never wires a driver key.
     const offenders = files.filter((f) =>
-        /transition=("[^"]*"|'[^']*'|\{[^}]*\})/.test(read(f))
+        /transition\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\})/.test(read(f))
     );
     assert.deepEqual(
         offenders.map(rel),
@@ -95,22 +100,40 @@ test('addkey sheet uses the Tamagui v3 anatomy', () => {
 
 test('drawer render callbacks are hooked above every session early-return', () => {
     // Every TOP-LEVEL hook call must precede every TOP-LEVEL conditional
-    // return, or the hook count changes between renders and the screen
+    // return — single-line (`if (x) return …`) or brace-style (`if (x) {`
+    // with a `return` inside the block, e.g. Patient's `if (!info)` view).
+    // Otherwise the hook count changes between renders and the screen
     // redboxes. (Nested `if...return` inside callbacks/fetchers is fine
     // and ignored: only 4-space-indented component-body lines count.)
     for (const screen of ['Caretaker.jsx', 'Doctor.jsx', 'Patient.jsx']) {
         const matches = files.filter((f) => f.endsWith(`screens/${screen}`));
         assert.equal(matches.length, 1, `expected one ${screen}`);
         const lines = read(matches[0]).split('\n');
-        const top = lines.filter((ln) => /^    \S/.test(ln));
-        const hookLines = top.filter((ln) => /\buse[A-Z]\w*\(/.test(ln));
-        const returnLines = top.filter((ln) => /\bif\s*\(.*\)\s*return\b/.test(ln));
-        assert.ok(hookLines.length > 0, `${screen} must use hooks`);
-        assert.ok(returnLines.length > 0, `${screen} must have a session guard`);
-        const lastHook = top.lastIndexOf(hookLines[hookLines.length - 1]);
-        const firstReturn = top.indexOf(returnLines[0]);
+        const top = [];
+        lines.forEach((ln, i) => {
+            if (/^    \S/.test(ln)) top.push(i);
+        });
+        const isHookLine = (i) => /\buse[A-Z]\w*\(/.test(lines[i]);
+        const isReturnLine = (i) => {
+            const ln = lines[i];
+            if (/\bif\s*\(.*\)\s*return\b/.test(ln)) return true;
+            const open = ln.match(/^\s*if\s*\(.*\)\s*\{\s*$/);
+            if (!open) return false;
+            const baseIndent = ln.match(/^\s*/)[0].length;
+            for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
+                const inner = lines[j];
+                const indent = inner.match(/^\s*/)[0].length;
+                if (indent <= baseIndent && /\S/.test(inner)) break;
+                if (/^\s*return\b/.test(inner) && indent > baseIndent) return true;
+            }
+            return false;
+        };
+        const hookIdx = top.filter(isHookLine);
+        const returnIdx = top.filter(isReturnLine);
+        assert.ok(hookIdx.length > 0, `${screen} must use hooks`);
+        assert.ok(returnIdx.length > 0, `${screen} must have a session guard`);
         assert.ok(
-            lastHook < firstReturn,
+            hookIdx[hookIdx.length - 1] < returnIdx[0],
             `${screen}: a hook below a conditional return changes the hook count between renders`
         );
     }
@@ -159,27 +182,32 @@ test('search pill input sets no lineHeight (hides typed text on Android)', () =>
 
 test('caretaker bulk fetch (the initialInfo freshness source) watches focus', () => {
     // PatientCard with initialInfo re-applies parent data on focus; real
-    // freshness on that path comes from this bulk fetch, so it must
-    // refetch on focus too.
+    // freshness on that path comes from this bulk fetch, so pin its dep
+    // array instead of matching a bare substring.
     const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
+    const depLists = [...src.matchAll(/\}, \[([^\]]*)\]\)/g)].map((m) =>
+        m[1].split(',').map((d) => d.trim())
+    );
     assert.ok(
-        /isFocused/.test(src),
-        'Caretaker cards fetch must watch focus'
+        depLists.some(
+            (deps) => deps.includes('list') && deps.includes('isFocused')
+        ),
+        'the cards bulk fetch effect must depend on isFocused'
     );
 });
 
 test('every frontend module parses (catches edit typos before Metro does)', () => {
     // Metro only fails at runtime on the device; a duplicated brace like
     // `if (x) { if (x) {` once shipped to the emulator red-screened the
-    // whole app. Parse everything here instead.
+    // whole app. Parse everything here instead. @babel/core is an explicit
+    // devDependency, so its absence is a failure, not a skip.
     let babel;
     let preset;
     try {
         babel = require('@babel/core');
         preset = require('babel-preset-expo');
     } catch {
-        console.log('skip: @babel/core not installed');
-        return;
+        assert.fail('@babel/core must be installed (explicit devDependency)');
     }
     const failures = [];
     for (const f of files) {

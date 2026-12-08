@@ -57,7 +57,7 @@ export default function Doctor({ navigation, route }) {
     });
 
     useEffect(() => {
-        if (!ready) return;
+        if (!ready || !isFocused) return;
         async function getcurr() {
             try {
                 const response1 = await api.get('/en/getreports');
