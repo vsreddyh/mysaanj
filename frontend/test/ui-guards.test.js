@@ -320,6 +320,10 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
         'the bulk effect must watch the list result alone'
     );
     assert.ok(
+        /if\s*\(\s*!isFocused\s*\)/.test(bulkFx),
+        'the bulk effect must re-check focus without deping on it'
+    );
+    assert.ok(
         /if\s*\(\s*!list/.test(bulkFx),
         'the bulk effect must still handle the empty list'
     );
@@ -351,7 +355,7 @@ test('every isFocused-watching fetch skips while unfocused', () => {
         for (let i = 0; i < lines.length; i++) {
             const ln = lines[i];
             if (!atBody(ln) || !/!isFocused/.test(ln)) continue;
-            if (/\bif\s*\(.*\)\s*return\b/.test(ln)) return true;
+            if (/\bif\s*\(.*\)\s*\{?\s*return\b/.test(ln)) return true;
             if (new RegExp('^' + bi + 'if\\s*\\(.*\\)\\s*\\{\\s*$').test(ln)) {
                 for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
                     const inner = lines[j];
@@ -413,6 +417,35 @@ test('focus-driven fetches keep their isFocused dep (dep+guard cannot go togethe
         missing,
         [],
         'focus/ready freshness deps must stay in their effects'
+    );
+});
+
+test('isFocused-watching async effects discard late resolves after blur', () => {
+    // Entry guards stop new work; a fetch already in flight when blur hits
+    // resolves afterwards. Any effect that awaits and then publishes
+    // (setState or navigate) must drop the result via a cancelled flag
+    // wired to the effect cleanup — React runs the cleanup on blur, since
+    // isFocused is a dep. (The chained bulk is exempt: it has no focus dep
+    // by design and re-checks focus at entry; its source, setlist, is
+    // cancelled at the list effect instead.)
+    const bad = [];
+    for (const f of files) {
+        if (!/\.(jsx|js)$/.test(f)) continue;
+        const src = read(f);
+        const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
+        for (const chunk of chunks) {
+            const found = lastDeps(chunk);
+            if (!found || !/\bisFocused\b/.test(found.deps.join(','))) continue;
+            if (!/\bawait\b/.test(chunk)) continue;
+            if (!/cancelled/.test(chunk)) {
+                bad.push(`${rel(f)} (awaits without cancelled)`);
+            }
+        }
+    }
+    assert.deepEqual(
+        bad,
+        [],
+        'async focus-watching effects must discard late resolves via cancelled'
     );
 });
 

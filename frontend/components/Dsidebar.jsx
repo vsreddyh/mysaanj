@@ -49,24 +49,33 @@ export default function Dsidebar({ drawer, navigation, refreshing, onRefresh, li
         // Skip while unfocused like every other isFocused-watching fetch:
         // a blur must not refetch menu data for a backgrounded drawer.
         if (!isFocused) return;
+        let cancelled = false;
         async function x() {
             try {
                 const response1 = await api.get('/en/checksession');
+                // Blurred mid-fetch: publish and navigate nothing
+                // backgrounded; refocus refires this effect instead.
+                if (cancelled) return;
                 if (!response1.data?.oldageid) {
                     navigation.replace('Home');
                     return;
                 }
                 setddetails(response1.data);
                 const response = await api.get(`/en/getdoctorinfo?id=${response1.data.oldageid}`);
+                if (cancelled) return;
                 setdoctor(response.data);
                 setFetchError(null);
             } catch (error) {
+                if (cancelled) return;
                 console.error(error);
                 setFetchError('Could not load the menu. Try again.');
                 if (doctor) showMessage('Could not refresh the menu.');
             }
         }
         x();
+        return () => {
+            cancelled = true;
+        };
     }, [isFocused, refreshing, refresh, linkVersion]);
 
     async function deletekey(id) {

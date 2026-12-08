@@ -86,6 +86,14 @@ export default function Caretaker({ navigation, route }) {
         // Same ids must still refetch (card data changes under stable
         // patient ids), so no id-compare bail-out.
         if (!ready) return;
+        // Focus re-check WITHOUT a dep: a setlist landing just before a
+        // blur (resolve-then-blur race) must not fire N fetches
+        // backgrounded. No dep on purpose — watching isFocused would
+        // re-run the bulk on every BACK with the old list (the double-fire
+        // this chain removed). Values here are always from the running
+        // render, and BACK refires the list fetch, so freshness self-heals
+        // on return.
+        if (!isFocused) return;
         if (!list || list.length === 0) {
             setCards({});
             setCardsLoading(false);

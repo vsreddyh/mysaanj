@@ -58,17 +58,25 @@ export default function Doctor({ navigation, route }) {
 
     useEffect(() => {
         if (!ready || !isFocused) return;
+        let cancelled = false;
         async function getcurr() {
             try {
                 const response1 = await api.get('/en/getreports');
+                // Blurred mid-fetch: publish nothing backgrounded; BACK
+                // refires this effect and fetches fresh instead.
+                if (cancelled) return;
                 setlist(response1.data);
                 setLoadError(null);
             } catch (error) {
+                if (cancelled) return;
                 console.log(error);
                 setLoadError('Failed to load reports.');
             }
         }
         getcurr();
+        return () => {
+            cancelled = true;
+        };
     }, [ready, isFocused, refreshing, addkey]);
 
     // Referentially stable navigation-view callback, recreated only when its
