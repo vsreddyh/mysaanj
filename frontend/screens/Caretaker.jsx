@@ -123,9 +123,15 @@ export default function Caretaker({ navigation, route }) {
             // Blurred mid-fetch: publish nothing backgrounded. Blur does
             // not re-run this effect (no focus dep by design), so the
             // cleanup flag above cannot catch it — read live focus from
-            // the ref instead. BACK refires the list fetch, so the data
-            // arrives on return anyway.
-            if (cancelled || !isFocusedRef.current) return;
+            // the ref instead. Reset the loading flag so cards left
+            // without bulk data can fall back to their individual fetch;
+            // BACK refires the list fetch, so fresh data arrives on return
+            // anyway.
+            if (cancelled) return;
+            if (!isFocusedRef.current) {
+                setCardsLoading(false);
+                return;
+            }
             const next = {};
             for (const [key, value] of entries) {
                 if (value) next[key] = value;
@@ -230,6 +236,7 @@ export default function Caretaker({ navigation, route }) {
                                     patientinfo={patientinfo}
                                     navigation={navigation}
                                     initialInfo={cards[String(patientinfo)] || null}
+                                    bulkPending={cardsLoading}
                                 />
                             ))}
                         </>

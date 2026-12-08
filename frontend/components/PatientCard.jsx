@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { Avatar } from './ui';
 
-export default function PatientCard({ patientinfo, navigation, initialInfo }) {
+export default function PatientCard({ patientinfo, navigation, initialInfo, bulkPending = false }) {
     const [totinfo, settotinfo] = useState(initialInfo || null);
     const [age, setage] = useState(() => {
         if (initialInfo?.DOB) {
@@ -37,6 +37,10 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
             }
             return;
         }
+        // Parent bulk in flight will supply this card's data momentarily
+        // (the card renders null until totinfo lands anyway) — fetching
+        // individually too would double every cold open to 2N.
+        if (bulkPending) return;
         let cancelled = false;
         async function x() {
             try {
@@ -54,7 +58,7 @@ export default function PatientCard({ patientinfo, navigation, initialInfo }) {
         return () => {
             cancelled = true;
         };
-    }, [patientinfo, initialInfo, isFocused]);
+    }, [patientinfo, initialInfo, isFocused, bulkPending]);
 
     if (loadError) {
         return (

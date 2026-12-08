@@ -378,8 +378,23 @@ test('report and patient cards refetch on focus, not just mount', () => {
     assert.ok(
         patientDeps.includes('patientinfo') &&
             patientDeps.includes('initialInfo') &&
-            patientDeps.includes('isFocused'),
+            patientDeps.includes('isFocused') &&
+            patientDeps.includes('bulkPending'),
         'PatientCard fetch effect must depend on isFocused'
+    );
+    // Cold open mounts cards with initialInfo null while the bulk fetch is
+    // in flight; without suppression each card would fire its individual
+    // fetch too (2N for the same ids). The card must skip its own fetch
+    // while the parent bulk is pending (it renders null until data lands
+    // anyway), and the host must pass the flag.
+    assert.ok(
+        /if\s*\([^)]*bulkPending[^)]*\)\s*return/.test(patientCard),
+        'PatientCard must suppress its individual fetch while bulk is pending'
+    );
+    const caretaker = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
+    assert.ok(
+        /bulkPending=\{\s*cardsLoading\s*\}/.test(caretaker),
+        'Caretaker must pass bulkPending into PatientCard'
     );
 });
 
