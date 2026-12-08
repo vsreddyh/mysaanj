@@ -1,6 +1,8 @@
 // Static UI guards for the Tamagui frontend. These run in CI with plain
-// node (no emulator, no new dependencies) and encode regressions that
-// were each found the hard way on-device or in review:
+// node (no emulator). All guards are dependency-free node:test except the
+// parse guard, which needs @babel/core + babel-preset-expo (already
+// explicit devDependencies — run `npm ci` first). They encode regressions
+// that were each found the hard way on-device or in review:
 //
 // - `press={{...}}` is not a Tamagui prop (it is silently ignored); the
 //   press feedback API is `pressStyle`. A bare `press` prop means dead UI.
@@ -76,7 +78,7 @@ test('no bare Button without an explicit chrome opt-out', () => {
     const bad = [];
     for (const f of files) {
         const src = read(f).split('=>').join('__ARROW__');
-        const re = /<Button(?![^>]*backgroundColor)(?![^>]*chromeless)(?![^>]*unstyled)(?![^>]*variant=)[^>]*>/g;
+        const re = /<Button(?![^>]*backgroundColor)(?![^>]*background=)(?![^>]*chromeless)(?![^>]*unstyled)(?![^>]*variant=)[^>]*>/g;
         let m;
         while ((m = re.exec(src))) {
             const line = src.slice(0, m.index).split('\n').length;
@@ -86,15 +88,21 @@ test('no bare Button without an explicit chrome opt-out', () => {
     assert.deepEqual(
         bad,
         [],
-        'bare Button paints the themed $background fill - row/link/icon wrappers need backgroundColor/chromeless'
+        'bare Button paints the themed $background fill - row/link/icon wrappers need background/backgroundColor/chromeless'
     );
 });
 
 test('addkey sheet uses the Tamagui v3 anatomy', () => {
     const src = read(path.join(ROOT, 'components', 'addkey.jsx'));
-    assert.ok(!src.includes('Sheet.Frame'), 'Sheet.Frame does not exist in v3');
-    for (const part of ['Sheet.Container', 'Sheet.Background', 'Sheet.ScrollView']) {
-        assert.ok(src.includes(part), `addkey sheet must render ${part}`);
+    // Match rendered JSX tags, not prose: strip comments first so a
+    // commented-out part cannot satisfy the check and a comment merely
+    // mentioning a removed API cannot fail it.
+    const code = src
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
+    assert.ok(!code.includes('<Sheet.Frame'), 'Sheet.Frame does not exist in v3');
+    for (const part of ['<Sheet.Container', '<Sheet.Background', '<Sheet.ScrollView']) {
+        assert.ok(code.includes(part), `addkey sheet must render ${part}`);
     }
 });
 
@@ -211,11 +219,20 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
 test('report and patient cards refetch on focus, not just mount', () => {
     // Cards stay mounted underneath the detail screens; without an
     // isFocused dep they serve stale docs after server-side changes.
-    // Dep order is irrelevant — only membership in the same array counts.
-    const depLists = (src) =>
-        [...src.matchAll(/\},\s*\[([^\]]*)\]\)/g)].map((m) =>
-            m[1].split(',').map((d) => d.trim())
-        );
+    // Dep order is irrelevant — only membership in the same useEffect array
+    // counts (a useCallback dep pair elsewhere must not satisfy this).
+    const effectDepLists = (src) =>
+        src
+            .split(/(?=useEffect\s*\()/g)
+            .slice(1)
+            .map((chunk) => {
+                const all = [...chunk.matchAll(/\},\s*\[([^\]]*)\]\)/g)];
+                // The effect's own array is the last one in its chunk;
+                // nested-hook arrays earlier in the chunk do not count.
+                const last = all[all.length - 1];
+                return last ? last[1].split(',').map((d) => d.trim()) : null;
+            })
+            .filter(Boolean);
     const reportCard = read(
         path.join(ROOT, 'components', 'ReportCard.jsx')
     );
@@ -224,7 +241,7 @@ test('report and patient cards refetch on focus, not just mount', () => {
         'ReportCard must subscribe to focus'
     );
     assert.ok(
-        depLists(reportCard).some(
+        effectDepLists(reportCard).some(
             (deps) => deps.includes('reportid') && deps.includes('isFocused')
         ),
         'ReportCard fetch effect must depend on isFocused'
@@ -237,7 +254,7 @@ test('report and patient cards refetch on focus, not just mount', () => {
         'PatientCard must subscribe to focus'
     );
     assert.ok(
-        depLists(patientCard).some(
+        effectDepLists(patientCard).some(
             (deps) =>
                 deps.includes('patientinfo') &&
                 deps.includes('initialInfo') &&
@@ -279,7 +296,10 @@ test('caretaker bulk fetch (the initialInfo freshness source) watches focus', ()
         bulk,
         'the cards bulk fetch effect must depend on list + isFocused'
     );
-    const splitGuardAt = bulk.search(/if\s*\(\s*!ready\s*\|\|\s*!isFocused\s*\)/);
+    // Either operand order guards identically — both must be truthy.
+    const splitGuardAt = bulk.search(
+        /if\s*\(\s*!ready\s*\|\|\s*!isFocused\s*\)|if\s*\(\s*!isFocused\s*\|\|\s*!ready\s*\)/
+    );
     const emptyResetAt = bulk.search(/if\s*\(\s*!list/);
     assert.ok(
         splitGuardAt !== -1 &&
