@@ -103,6 +103,17 @@ export default function Caretaker({ navigation, route }) {
         };
     }, [ready, list, isFocused, refreshing]);
 
+    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
+    // the drawer content on every parent render (dim-scrim-only opens).
+    // NOTE: must stay above the `!ready` early return — hooks cannot run
+    // conditionally or the hook count changes between renders (redbox).
+    const renderNavView = useCallback(
+        () => (
+            <CSidebar drawer={drawer} navigation={navigation} isFocused={isFocused} refreshing={refreshing} onRefresh={onRefresh} />
+        ),
+        [navigation, isFocused, refreshing, onRefresh]
+    );
+
     if (!ready) return null;
 
     const normalizedQuery = query.trim().toLowerCase();
@@ -124,15 +135,6 @@ export default function Caretaker({ navigation, route }) {
     const totalPending = Object.values(cards).reduce(
         (n, c) => n + ((c?.unverifiedreports || []).length),
         0
-    );
-
-    // Stable navigation-view reference so DrawerLayoutAndroid does not remount
-    // the drawer content on every parent render (dim-scrim-only opens).
-    const renderNavView = useCallback(
-        () => (
-            <CSidebar drawer={drawer} navigation={navigation} isFocused={isFocused} refreshing={refreshing} onRefresh={onRefresh} />
-        ),
-        [navigation, isFocused, refreshing, onRefresh]
     );
 
     return (
