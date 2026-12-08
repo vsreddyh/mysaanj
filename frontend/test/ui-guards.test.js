@@ -49,6 +49,13 @@ assert.ok(
 );
 const rel = (f) => path.relative(ROOT, f);
 const read = (f) => fs.readFileSync(f, 'utf8');
+// Comment-stripped source for prose-vs-code guards: an explanatory comment
+// mentioning a dead API, or a commented-out element during debug, must
+// neither fail nor satisfy a structural check.
+const codeOf = (f) =>
+    read(f)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '');
 
 // The effect's own dep array is the LAST [...] in its chunk; nested-hook
 // arrays earlier in the chunk must not be misattributed to the effect.
@@ -80,7 +87,9 @@ function topGuarded(head) {
     const second = lines.findIndex((ln, idx) => idx > 0 && /\S/.test(ln));
     const bi = second === -1 ? '    ' : lines[second].match(/^\s*/)[0];
     const atBody = (ln) =>
-        ln.length > bi.length && ln.startsWith(bi) && /\S/.test(ln[bi]);
+        ln.length > bi.length &&
+        ln.startsWith(bi) &&
+        /\S/.test(ln[bi.length]);
     for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
         if (!atBody(ln) || !/!isFocused/.test(ln)) continue;
@@ -100,7 +109,7 @@ test('no press= props (Tamagui press feedback is pressStyle)', () => {
     // Any spacing/newlines between tokens; any press= value is dead in
     // Tamagui (pressStyle is the API), single- or double-brace alike.
     const offenders = files.filter((f) =>
-        /press\s*=/.test(read(f))
+        /press\s*=/.test(codeOf(f))
     );
     assert.deepEqual(
         offenders.map(rel),
@@ -112,7 +121,7 @@ test('no press= props (Tamagui press feedback is pressStyle)', () => {
 test("no transition key props (animation keys go via animation=)", () => {
     // Any spacing/quote/brace style: the prop never wires a driver key.
     const offenders = files.filter((f) =>
-        /transition\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\})/.test(read(f))
+        /transition\s*=\s*("[^"]*"|'[^']*'|\{[^}]*\})/.test(codeOf(f))
     );
     assert.deepEqual(
         offenders.map(rel),
@@ -126,7 +135,7 @@ test('no bare Button without an explicit chrome opt-out', () => {
     // contains `>`, so mask arrows before matching the tag extent.
     const bad = [];
     for (const f of files) {
-        const src = read(f).split('=>').join('__ARROW__');
+        const src = codeOf(f).split('=>').join('__ARROW__');
         const re = /<Button(?![^>]*backgroundColor)(?![^>]*background=)(?![^>]*chromeless)(?![^>]*unstyled)(?![^>]*variant=)[^>]*>/g;
         let m;
         while ((m = re.exec(src))) {
@@ -268,17 +277,17 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
 test('report and patient cards refetch on focus, not just mount', () => {
     // Cards stay mounted underneath the detail screens; without an
     // isFocused dep they serve stale docs after server-side changes.
-    // Dep order is irrelevant — only membership in the same useEffect array
-    // counts (a useCallback dep pair elsewhere must not satisfy this).
-    // Shared last-match helper (module scope): the effect's own array is
-    // the last one in its chunk.
-    const effectDepLists = (src) =>
-        src
+    // Scoped to the chunk containing the fetch: a dummy useEffect with a
+    // matching dep pair elsewhere must not satisfy this. Dep order is
+    // irrelevant — only membership in the fetch effect's own array counts.
+    const fetchDeps = (src, needle) => {
+        const chunk = src
             .split(/(?=useEffect\s*\()/g)
             .slice(1)
-            .map(lastDeps)
-            .filter(Boolean)
-            .map((d) => d.deps);
+            .find((c) => c.includes(needle));
+        const found = chunk && lastDeps(chunk);
+        return found ? found.deps : [];
+    };
     const reportCard = read(
         path.join(ROOT, 'components', 'ReportCard.jsx')
     );
@@ -286,10 +295,9 @@ test('report and patient cards refetch on focus, not just mount', () => {
         /useIsFocused\(\)/.test(reportCard),
         'ReportCard must subscribe to focus'
     );
+    const reportDeps = fetchDeps(reportCard, 'getreport?id=');
     assert.ok(
-        effectDepLists(reportCard).some(
-            (deps) => deps.includes('reportid') && deps.includes('isFocused')
-        ),
+        reportDeps.includes('reportid') && reportDeps.includes('isFocused'),
         'ReportCard fetch effect must depend on isFocused'
     );
     const patientCard = read(
@@ -299,13 +307,11 @@ test('report and patient cards refetch on focus, not just mount', () => {
         /useIsFocused\(\)/.test(patientCard),
         'PatientCard must subscribe to focus'
     );
+    const patientDeps = fetchDeps(patientCard, 'getpatientcard?id=');
     assert.ok(
-        effectDepLists(patientCard).some(
-            (deps) =>
-                deps.includes('patientinfo') &&
-                deps.includes('initialInfo') &&
-                deps.includes('isFocused')
-        ),
+        patientDeps.includes('patientinfo') &&
+            patientDeps.includes('initialInfo') &&
+            patientDeps.includes('isFocused'),
         'PatientCard fetch effect must depend on isFocused'
     );
 });
