@@ -89,7 +89,10 @@ export default function NewReport({ navigation, route }) {
                 filename: 'Report',
                 patientId: info._id,
                 name: info?.name,
-            });
+                // Bound the spinner: without this a stalled model call holds
+                // the request forever. A timeout lands in the catch below
+                // and shows the same Upload-failed banner.
+            }, { timeout: 90000 });
             setloading(false);
             if (response.data?.data === true) {
                 navigation.navigate('Patient', { info });
