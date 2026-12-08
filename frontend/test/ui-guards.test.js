@@ -119,10 +119,15 @@ function topGuarded(head, token = '!isFocused') {
         ln.length > bi.length &&
         ln.startsWith(bi) &&
         /\S/.test(ln[bi.length]);
+    // isFocused === false / == false skips identically to !isFocused.
+    const hasToken = (ln) =>
+        ln.includes(token) ||
+        (token === '!isFocused' && /isFocused\s*={2,3}\s*false/.test(ln));
     for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
-        if (!atBody(ln) || !ln.includes(token)) continue;
-        if (/\bif\s*\(.*\)\s*\{?\s*return\b/.test(ln)) return true;
+        if (!atBody(ln) || !hasToken(ln)) continue;
+        if (/\bif\s*\(.*\)\s*return\b/.test(ln)) return true;
+        if (/\bif\s*\(.*\)\s*\{[^\n}]*\breturn\b/.test(ln)) return true;
         if (new RegExp('^' + bi + 'if\\s*\\(.*\\)\\s*\\{\\s*$').test(ln)) {
             for (let j = i + 1; j < Math.min(i + 7, lines.length); j++) {
                 const inner = lines[j];
@@ -221,13 +226,37 @@ test('no bare Button without an explicit chrome opt-out', () => {
 
 test('addkey sheet uses the Tamagui v3 anatomy', () => {
     const src = read(path.join(ROOT, 'components', 'addkey.jsx'));
-    // Match rendered JSX tags, not prose: strip comments first so a
-    // commented-out part cannot satisfy the check and a comment merely
-    // mentioning a removed API cannot fail it.
+    // Match rendered JSX tags, not prose and not string literals: strip
+    // comments first, then collect <Sheet.X tag opens outside strings, so
+    // a commented-out part or a "use <Sheet.Container> here" hint string
+    // can neither satisfy nor fail the check.
     const code = stripComments(src);
-    assert.ok(!code.includes('<Sheet.Frame'), 'Sheet.Frame does not exist in v3');
-    for (const part of ['<Sheet.Container', '<Sheet.Background', '<Sheet.ScrollView']) {
-        assert.ok(code.includes(part), `addkey sheet must render ${part}`);
+    const tags = new Set();
+    let i = 0;
+    let q = null;
+    while (i < code.length) {
+        const ch = code[i];
+        if (q) {
+            if (ch === '\\') {
+                i += 2;
+            } else {
+                if (ch === q) q = null;
+                i++;
+            }
+        } else if (ch === '"' || ch === "'" || ch === '`') {
+            q = ch;
+            i++;
+        } else {
+            if (code.startsWith('<Sheet.', i)) {
+                const m = code.slice(i).match(/^<Sheet\.([A-Za-z]+)/);
+                if (m) tags.add(m[1]);
+            }
+            i++;
+        }
+    }
+    assert.ok(!tags.has('Frame'), 'Sheet.Frame does not exist in v3');
+    for (const part of ['Container', 'Background', 'ScrollView']) {
+        assert.ok(tags.has(part), `addkey sheet must render <Sheet.${part}>`);
     }
 });
 
@@ -314,11 +343,31 @@ test('drawers subscribe to focus internally; hosts keep stable callbacks', () =>
     // inside the renderNavView chunk itself — file-wide matching would
     // also hit RefreshControl and pass without drawer forwarding.
     const navChunk = (src, screen) => {
-        const m = src.match(
-            /const renderNavView\s*=\s*useCallback\s*\([\s\S]*?\n    \);/
-        );
-        assert.ok(m, `${screen} must define renderNavView via useCallback`);
-        return m[0];
+        // Balanced-paren extraction: works for single-line and multiline
+        // callbacks alike (prettier collapses short ones to one line).
+        const kw = 'const renderNavView';
+        const start = src.indexOf(kw);
+        assert.ok(start !== -1, `${screen} must define renderNavView`);
+        const open = src.indexOf('(', src.indexOf('useCallback', start));
+        assert.ok(open !== -1, `${screen} must define renderNavView via useCallback`);
+        let depth = 0;
+        let i = open;
+        let q = null;
+        for (; i < src.length; i++) {
+            const ch = src[i];
+            if (q) {
+                if (ch === q && src[i - 1] !== '\\') q = null;
+            } else if (ch === '"' || ch === "'") {
+                q = ch;
+            } else if (ch === '(') {
+                depth++;
+            } else if (ch === ')') {
+                depth--;
+                if (depth === 0) break;
+            }
+        }
+        assert.ok(depth === 0, `${screen} renderNavView must close`);
+        return src.slice(start, i + 1);
     };
     const caretakerNav = navChunk(
         read(path.join(ROOT, 'screens', 'Caretaker.jsx')),
@@ -348,10 +397,12 @@ test('report and patient cards refetch on focus, not just mount', () => {
     // matching dep pair elsewhere must not satisfy this. Dep order is
     // irrelevant — only membership in the fetch effect's own array counts.
     const fetchDeps = (src, needle) => {
-        const chunk = src
+        // Strip before splitting: a commented-out useEffect mentioning the
+        // needle must not become a phantom chunk.
+        const chunk = stripComments(src)
             .split(/(?=useEffect\s*\()/g)
             .slice(1)
-            .find((c) => stripComments(c).includes(needle));
+            .find((c) => c.includes(needle));
         const found = chunk && lastDeps(chunk);
         return found ? found.deps : [];
     };
@@ -432,9 +483,9 @@ test('caretaker bulk is chained off the focus-watched list fetch', () => {
     // stale rerun after a failed list fetch). Same ids must still refetch
     // (card data changes under stable patient ids), so no id-compare
     // bail-out.
-    const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
+    const src = stripComments(read(path.join(ROOT, 'screens', 'Caretaker.jsx')));
     const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
-    const byBody = (needle) => chunks.find((chunk) => stripComments(chunk).includes(needle));
+    const byBody = (needle) => chunks.find((chunk) => chunk.includes(needle));
     const listFx = byBody('/en/getpatients');
     const bulkFx = byBody('getpatientcard');
     assert.ok(listFx && bulkFx, 'both list and bulk effects must exist');
@@ -488,7 +539,9 @@ test('every isFocused-watching fetch skips while unfocused', () => {
     // topGuarded).
     const bad = [];
     for (const f of files) {
-        const src = read(f);
+        // Strip first: a commented-out useEffect mentioning isFocused must
+        // not split into a phantom chunk that fails the guard check.
+        const src = codeOf(f);
         const chunks = src.split(/(?=useEffect\s*\()/g).slice(1);
         for (const chunk of chunks) {
             const found = lastDeps(chunk);
@@ -522,11 +575,11 @@ test('focus-driven fetches keep their isFocused dep (dep+guard cannot go togethe
     ];
     const missing = [];
     for (const [file, needle, required] of pinned) {
-        const src = read(path.join(ROOT, file));
+        const src = stripComments(read(path.join(ROOT, file)));
         const chunk = src
             .split(/(?=useEffect\s*\()/g)
             .slice(1)
-            .find((c) => stripComments(c).includes(needle));
+            .find((c) => c.includes(needle));
         const found = chunk && lastDeps(chunk);
         const deps = found ? found.deps : [];
         for (const dep of required) {
