@@ -66,7 +66,11 @@ export default function Caretaker({ navigation, route }) {
     }, [ready, isFocused, refreshing]);
 
     useEffect(() => {
-        if (!ready || !isFocused || !list || list.length === 0) {
+        // Focus guard first WITHOUT touching state: a blur must preserve
+        // the cached cards, or BACK shows a loading flash and fires both
+        // the bulk fetch and N per-card fetches at once.
+        if (!ready || !isFocused) return;
+        if (!list || list.length === 0) {
             setCards({});
             setCardsLoading(false);
             setSummariesDone(!list || list.length === 0);

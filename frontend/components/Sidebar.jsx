@@ -40,6 +40,9 @@ export default function CSidebar({ drawer, navigation, isFocused, refreshing, on
     const [fetchError, setFetchError] = useState(null);
 
     useEffect(() => {
+        // Skip while unfocused like every other isFocused-watching fetch:
+        // a blur must not refetch menu data for a backgrounded drawer.
+        if (!isFocused) return;
         async function x() {
             try {
                 const response1 = await api.get('/en/checksession');

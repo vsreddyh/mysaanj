@@ -183,7 +183,8 @@ test('search pill input sets no lineHeight (hides typed text on Android)', () =>
 test('caretaker bulk fetch (the initialInfo freshness source) watches focus', () => {
     // PatientCard with initialInfo re-applies parent data on focus; real
     // freshness on that path comes from this bulk fetch, so pin its dep
-    // array instead of matching a bare substring.
+    // array instead of matching a bare substring. The empty-list reset
+    // must stay behind its own guard so a blur preserves cached cards.
     const src = read(path.join(ROOT, 'screens', 'Caretaker.jsx'));
     const depLists = [...src.matchAll(/\}, \[([^\]]*)\]\)/g)].map((m) =>
         m[1].split(',').map((d) => d.trim())
@@ -193,6 +194,28 @@ test('caretaker bulk fetch (the initialInfo freshness source) watches focus', ()
             (deps) => deps.includes('list') && deps.includes('isFocused')
         ),
         'the cards bulk fetch effect must depend on isFocused'
+    );
+    assert.ok(
+        /if\s*\(!ready \|\| !isFocused\) return;/.test(src),
+        'blur must return before the empty-list cache reset'
+    );
+});
+
+test('every isFocused-watching fetch skips while unfocused', () => {
+    // An isFocused dep without an !isFocused guard fires the fetch on
+    // blur (navigate-away) as well as on focus - background traffic.
+    const bad = [];
+    for (const f of files) {
+        if (!/\.jsx$/.test(f)) continue;
+        const src = read(f);
+        if (/isFocused\s*\]/.test(src) && !/!isFocused/.test(src)) {
+            bad.push(rel(f));
+        }
+    }
+    assert.deepEqual(
+        bad,
+        [],
+        'isFocused in deps without an !isFocused guard fires on blur'
     );
 });
 
