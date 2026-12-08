@@ -111,7 +111,11 @@ const withModelFallback = async (
             if (!isRetryableModelError(error)) throw error;
         }
     }
-    if (lastError && lastError.statusCode == null) {
+    if (
+        lastError &&
+        lastError.statusCode == null &&
+        !lastError.isPersistenceError
+    ) {
         lastError.statusCode = 503;
         lastError.publicMessage = 'Analysis service unavailable, try again';
     }
@@ -375,11 +379,7 @@ const uploadpdf = async (req, res) => {
         const fileId = fileDetails.fileId;
         const jsonObject = fileDetails.jsonObject;
 
-        async function function2(fileId, jsonObject, patientId, name, home, modelName, ms) {
-            // Snapshot the extracted values before patient context is mixed
-            // into jsonObject for the analysis prompt below.
-            const extractedValues = { ...jsonObject };
-
+        async function function2(fileId, jsonObject, extractedValues, patientId, name, home, modelName, ms) {
             const apiKey = process.env.GEMINI_API_KEY;
             const genAI = new GoogleGenerativeAI(apiKey);
             const model = genAI.getGenerativeModel({
@@ -387,16 +387,6 @@ const uploadpdf = async (req, res) => {
                 systemInstruction:
                     'you are a medical reports analyzer which analyze the reports and give output in a specific format where the  Keys are summary of analysis, Date of report , Precautions, Possible disease risks, severity rating out of 10, which specialist(one or less) is needed. the format of output should be in:  Short-Analysis:String,Precautions:Array,Possible-disease risks:Array,Severity:int,specialist:String as json format\n',
             });
-            jsonObject['chronic conditions'] = await persistenceGuard(() =>
-                patient
-                    .findOne({ _id: patientId })
-                    .select({ chronics: 1, '-_id': 1 })
-            );
-            jsonObject['medications'] = await persistenceGuard(() =>
-                patient
-                    .findOne({ _id: patientId })
-                    .select({ Medications: 1, '-_id': 1 })
-            );
             const generationConfig = {
                 temperature: 0,
                 topP: 0.95,
@@ -445,7 +435,9 @@ const uploadpdf = async (req, res) => {
             // created together, so there is no half-written window. If the
             // patient link fails below, the just-created report is rolled
             // back; the caller additionally removes the GridFS file.
-            const patientDetails = await patient.findOne({ _id: patientId });
+            const patientDetails = await persistenceGuard(() =>
+                patient.findOne({ _id: patientId })
+            );
             if (!patientDetails) {
                 const missing = new Error('Patient not found');
                 missing.statusCode = 404;
@@ -489,18 +481,34 @@ const uploadpdf = async (req, res) => {
         }
         let analysis_response;
         try {
+            // Enrich once, outside the retry chain: retries must snapshot
+            // extraction-only values, never patient context mixed in by a
+            // previous attempt.
+            const extractedValues = { ...jsonObject };
+            jsonObject['chronic conditions'] = await persistenceGuard(() =>
+                patient
+                    .findOne({ _id: patientId })
+                    .select({ chronics: 1, '-_id': 1 })
+            );
+            jsonObject['medications'] = await persistenceGuard(() =>
+                patient
+                    .findOne({ _id: patientId })
+                    .select({ Medications: 1, '-_id': 1 })
+            );
             analysis_response = await withModelFallback(
                 (name, attemptMs) =>
                     function2(
                         fileId,
                         jsonObject,
+                        extractedValues,
                         patientId,
                         patientName,
                         home,
                         name,
                         attemptMs
                     ),
-                'Report analysis'
+                'Report analysis',
+                stageBudgetMs
             );
         } catch (analysisError) {
             // The file is already in GridFS with no report pointing at it -

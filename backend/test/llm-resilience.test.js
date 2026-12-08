@@ -96,6 +96,22 @@ test('withModelFallback fails over from a 503 to the next model', async () => {
     assert.notEqual(seen[0], seen[1]);
 });
 
+test('withModelFallback never normalizes persistence errors to 503', async () => {
+    const flagged = Object.assign(new Error('db down'), {
+        isPersistenceError: true,
+    });
+    await assert.rejects(
+        withModelFallback(async () => {
+            throw flagged;
+        }, 'Test stage'),
+        (error) => {
+            assert.equal(error, flagged);
+            assert.equal(error.statusCode, undefined);
+            return true;
+        }
+    );
+});
+
 test('withModelFallback passes the shared budget down to attempts', async () => {
     const seen = [];
     await withModelFallback(

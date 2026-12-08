@@ -224,7 +224,7 @@ export default function NewReport({ navigation, route }) {
                     </Button>
                     {loading && (
                         <Text textAlign='center' fontSize={12.5} color='$muted' marginTop={12}>
-                            This can take up to a minute — please keep the app open.
+                            This can take a few minutes — please keep the app open.
                         </Text>
                     )}
                 </YStack>
