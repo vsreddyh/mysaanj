@@ -25,14 +25,25 @@ const GEMINI_FALLBACK_MODELS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-2.
 // Per-stage LLM budget. A stalled model call rejects with 504 instead of
 // holding the upload (and the app's spinner) indefinitely.
 const GEMINI_STAGE_TIMEOUT_MS = Number(process.env.GEMINI_STAGE_TIMEOUT_MS) || 90000;
+// Total budget for both LLM stages of one upload. The client timeout must
+// stay above this (see addReport.jsx) so the server always settles first
+// and a late fallback success is still observed instead of surfacing as a
+// client-side failure.
+const UPLOAD_TOTAL_TIMEOUT_MS = Number(process.env.UPLOAD_TOTAL_TIMEOUT_MS) || 150000;
 
 // Retryable model failures: rate limits, overloads, server errors, and our
-// own stage timeouts. Anything else (bad key, bad request, parse failures)
-// fails fast without touching the fallback chain.
+// own stage timeouts. Classification is by FIELD, not just number: the SDK
+// reports HTTP failures in `.status`, while `.statusCode` is ours — our
+// 504 stage timeout fails over, but our 422/502 parse failures (and any
+// other app-level status) fail fast. Anything else is not retryable.
 const isRetryableModelError = (error) => {
-    const status = error?.status ?? error?.statusCode;
-    if (typeof status === 'number') {
+    if (error?.isPersistenceError) return false;
+    if (typeof error?.status === 'number') {
+        const status = error.status;
         return status === 408 || status === 429 || status >= 500;
+    }
+    if (typeof error?.statusCode === 'number') {
+        return error.statusCode === 504;
     }
     return /429|5\d\d|overload|unavailable|rate.?limit|timeout|timed out/i.test(
         String(error?.message || '')
@@ -61,11 +72,29 @@ const withStageTimeout = (
     );
 };
 
+// Persistence work that happens to run inside a retry closure is tagged
+// so a DB failure fails fast with its own mapping instead of failing over
+// to another model (and getting remapped to model overload on exhaustion).
+const persistenceGuard = async (work) => {
+    try {
+        return await work();
+    } catch (error) {
+        error.isPersistenceError = true;
+        throw error;
+    }
+};
+
 // Runs one pipeline stage against the primary model, then each fallback in
 // order, until one succeeds or a non-retryable error aborts the chain. A
 // fully exhausted chain throws the last error, normalized to 503 when the
-// SDK did not already attach a status.
-const withModelFallback = async (attempt, label) => {
+// SDK did not already attach a status. `budgetMs` caps the per-attempt
+// timeout so a shared total budget can shrink later attempts; it defaults
+// to the full stage budget.
+const withModelFallback = async (
+    attempt,
+    label,
+    budgetMs = () => GEMINI_STAGE_TIMEOUT_MS
+) => {
     const models = [
         GEMINI_MODEL,
         ...GEMINI_FALLBACK_MODELS.filter((m) => m !== GEMINI_MODEL),
@@ -73,7 +102,10 @@ const withModelFallback = async (attempt, label) => {
     let lastError = null;
     for (const name of models) {
         try {
-            return await attempt(name);
+            return await attempt(
+                name,
+                Math.min(GEMINI_STAGE_TIMEOUT_MS, budgetMs())
+            );
         } catch (error) {
             lastError = error;
             if (!isRetryableModelError(error)) throw error;
@@ -200,6 +232,17 @@ const uploadpdf = async (req, res) => {
         const patientName = access.patient.name;
         const home = access.home;
 
+        // Shared clock for both LLM stages: every attempt's timeout is the
+        // smaller of the per-stage budget and the time left in the total
+        // upload budget, so the server always settles (success or 504/503)
+        // before the app's own submit timeout gives up.
+        const uploadStartedAt = Date.now();
+        const stageBudgetMs = () =>
+            Math.max(
+                1000,
+                UPLOAD_TOTAL_TIMEOUT_MS - (Date.now() - uploadStartedAt)
+            );
+
         const uploadFile = async (data, name) => {
             const buffer = Buffer.from(data, 'base64');
             const bucket = new GridFSBucket(db);
@@ -215,7 +258,7 @@ const uploadpdf = async (req, res) => {
                     'Could not extract text from the PDF';
                 throw pdfError;
             }
-            async function function1(parsed, modelName) {
+            async function function1(parsed, modelName, ms) {
                 const apiKey = process.env.GEMINI_API_KEY;
                 const genAI = new GoogleGenerativeAI(apiKey);
 
@@ -273,7 +316,8 @@ const uploadpdf = async (req, res) => {
                         'the below information will provide you a data of test report file , fetch the parameters as json object and If data is not related to medical diagnosis must respond with only {\n"medicalQuery":"no"\n} \n' +
                             parsed
                     ),
-                    'Report extraction'
+                    'Report extraction',
+                    ms
                 );
                 const matter = result.response.text();
                 let jsonObject;
@@ -292,8 +336,9 @@ const uploadpdf = async (req, res) => {
                 return jsonObject;
             }
             const response = await withModelFallback(
-                (name) => function1(parsed, name),
-                'Report extraction'
+                (name, ms) => function1(parsed, name, ms),
+                'Report extraction',
+                stageBudgetMs
             );
             if (response === false) {
                 return { fileId: null, jsonObject: null };
@@ -330,7 +375,7 @@ const uploadpdf = async (req, res) => {
         const fileId = fileDetails.fileId;
         const jsonObject = fileDetails.jsonObject;
 
-        async function function2(fileId, jsonObject, patientId, name, home, modelName) {
+        async function function2(fileId, jsonObject, patientId, name, home, modelName, ms) {
             // Snapshot the extracted values before patient context is mixed
             // into jsonObject for the analysis prompt below.
             const extractedValues = { ...jsonObject };
@@ -342,12 +387,16 @@ const uploadpdf = async (req, res) => {
                 systemInstruction:
                     'you are a medical reports analyzer which analyze the reports and give output in a specific format where the  Keys are summary of analysis, Date of report , Precautions, Possible disease risks, severity rating out of 10, which specialist(one or less) is needed. the format of output should be in:  Short-Analysis:String,Precautions:Array,Possible-disease risks:Array,Severity:int,specialist:String as json format\n',
             });
-            jsonObject['chronic conditions'] = await patient
-                .findOne({ _id: patientId })
-                .select({ chronics: 1, '-_id': 1 });
-            jsonObject['medications'] = await patient
-                .findOne({ _id: patientId })
-                .select({ Medications: 1, '-_id': 1 });
+            jsonObject['chronic conditions'] = await persistenceGuard(() =>
+                patient
+                    .findOne({ _id: patientId })
+                    .select({ chronics: 1, '-_id': 1 })
+            );
+            jsonObject['medications'] = await persistenceGuard(() =>
+                patient
+                    .findOne({ _id: patientId })
+                    .select({ Medications: 1, '-_id': 1 })
+            );
             const generationConfig = {
                 temperature: 0,
                 topP: 0.95,
@@ -380,7 +429,8 @@ const uploadpdf = async (req, res) => {
             const valuej = JSON.stringify(jsonObject);
             const result = await withStageTimeout(
                 chatSession.sendMessage(valuej),
-                'Report analysis'
+                'Report analysis',
+                ms
             );
             let analysisjson;
             try {
@@ -432,6 +482,7 @@ const uploadpdf = async (req, res) => {
                         .deleteOne({ _id: created._id })
                         .catch(() => {});
                 }
+                dbError.isPersistenceError = true;
                 throw dbError;
             }
             return true;
@@ -439,14 +490,15 @@ const uploadpdf = async (req, res) => {
         let analysis_response;
         try {
             analysis_response = await withModelFallback(
-                (name) =>
+                (name, attemptMs) =>
                     function2(
                         fileId,
                         jsonObject,
                         patientId,
                         patientName,
                         home,
-                        name
+                        name,
+                        attemptMs
                     ),
                 'Report analysis'
             );

@@ -15,10 +15,27 @@ test('isRetryableModelError treats overload/rate-limit/server errors as retryabl
     assert.equal(isRetryableModelError(err({ status: 503 })), true);
     assert.equal(isRetryableModelError(err({ status: 429 })), true);
     assert.equal(isRetryableModelError(err({ statusCode: 504 })), true);
-    assert.equal(isRetryableModelError(err({ statusCode: 502 })), true);
+    assert.equal(isRetryableModelError(err({ status: 502 })), true);
     assert.equal(
         isRetryableModelError(new Error('model overloaded, try later')),
         true
+    );
+});
+
+test('isRetryableModelError fails fast on our parse statuses and persistence errors', () => {
+    const err = (props) => Object.assign(new Error('x'), props);
+    // Our own stage-2 parse status must not retry (stage-1 422 already fast).
+    assert.equal(isRetryableModelError(err({ statusCode: 502 })), false);
+    assert.equal(isRetryableModelError(err({ statusCode: 422 })), false);
+    // DB failures tagged by persistenceGuard never fail over, even with a
+    // timeout-shaped message that the fallback regex would otherwise match.
+    assert.equal(
+        isRetryableModelError(
+            Object.assign(new Error('operation timed out'), {
+                isPersistenceError: true,
+            })
+        ),
+        false
     );
 });
 
@@ -77,6 +94,28 @@ test('withModelFallback fails over from a 503 to the next model', async () => {
     assert.ok(out.startsWith('ok:'));
     assert.equal(seen.length, 2);
     assert.notEqual(seen[0], seen[1]);
+});
+
+test('withModelFallback passes the shared budget down to attempts', async () => {
+    const seen = [];
+    await withModelFallback(
+        async (name, ms) => {
+            seen.push([name, ms]);
+            return 'ok';
+        },
+        'Test stage',
+        () => 1234
+    );
+    assert.deepEqual(seen, [['gemini-3.8-flash', 1234]]);
+});
+
+test('withModelFallback defaults attempts to the full stage budget', async () => {
+    const seen = [];
+    await withModelFallback(async (name, ms) => {
+        seen.push([name, ms]);
+        return 'ok';
+    }, 'Test stage');
+    assert.deepEqual(seen, [['gemini-3.8-flash', 90000]]);
 });
 
 test('withModelFallback does not retry non-retryable errors', async () => {
